@@ -1,0 +1,303 @@
+name: Build/Release
+
+# Run by hand from the Actions tab.
+#   tag  empty      -> development build (version 0.0.0, never updates itself)
+#   tag  v1.2.3     -> build that version; publish it unless mode is "Build only"
+#   tag  v1.3.0-rc1 -> published as a pre-release (the updater ignores it)
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.0.0 (empty = development build)"
+        type: string
+        default: ""
+      mode:
+        description: "What to do"
+        type: choice
+        options:
+          - Publish release
+          - Build only
+        default: Publish release
+      windows-x64:
+        type: boolean
+        default: true
+      windows-x86:
+        type: boolean
+        default: true
+      windows-arm64:
+        type: boolean
+        default: true
+      linux-x64:
+        type: boolean
+        default: true
+      linux-arm64:
+        type: boolean
+        default: true
+      macos-universal:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          MODE: ${{ inputs.mode }}
+          WIN_X64: ${{ inputs.windows-x64 }}
+          WIN_X86: ${{ inputs.windows-x86 }}
+          WIN_ARM64: ${{ inputs.windows-arm64 }}
+          LINUX_X64: ${{ inputs.linux-x64 }}
+          LINUX_ARM64: ${{ inputs.linux-arm64 }}
+          MACOS: ${{ inputs.macos-universal }}
+        run: |
+          set -euo pipefail
+          tag="$(echo "$TAG" | xargs)"
+          version="0.0.0"
+          if [ -n "$tag" ]; then
+            case "$tag" in v*) ;; *) tag="v$tag" ;; esac
+            if ! [[ "$tag" =~ ^v([0-9]+)(\.([0-9]+))?(\.([0-9]+))?(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::Tag '$tag' is not a version like v1.2.3 or v1.2.3-beta.1"; exit 1
+            fi
+            version="${BASH_REMATCH[1]}.${BASH_REMATCH[3]:-0}.${BASH_REMATCH[5]:-0}${BASH_REMATCH[6]}"
+            if [ "$MODE" = "Publish release" ]; then
+              if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx false; then
+                echo "::error::Release $tag is already published"; exit 1
+              fi
+              existing="$(git ls-remote --tags origin "refs/tags/$tag" | cut -f1)"
+              if [ -n "$existing" ] && [ "$existing" != "$GITHUB_SHA" ]; then
+                echo "::error::Tag $tag already exists on another commit ($existing)"; exit 1
+              fi
+            fi
+          elif [ "$MODE" = "Publish release" ]; then
+            echo "::error::Publishing needs a tag. Use 'Build only' for a development build."; exit 1
+          fi
+
+          matrix='[]'
+          add() { matrix="$(jq -c --argjson e "$1" '. + [$e]' <<<"$matrix")"; }
+          # test: run the unit tests and the stored-data check (not possible when cross-compiling)
+          [ "$WIN_X64" = true ] && add '{"name":"windows-x64","os":"windows-2025","arch":"x64","test":true}'
+          [ "$WIN_X86" = true ] && add '{"name":"windows-x86","os":"windows-2025","arch":"Win32","test":true}'
+          [ "$WIN_ARM64" = true ] && add '{"name":"windows-arm64","os":"windows-2025","arch":"ARM64","test":false}'
+          [ "$LINUX_X64" = true ] && add '{"name":"linux-x64","os":"ubuntu-22.04","arch":"x64","test":true}'
+          [ "$LINUX_ARM64" = true ] && add '{"name":"linux-arm64","os":"ubuntu-22.04-arm","arch":"arm64","test":true}'
+          [ "$MACOS" = true ] && add '{"name":"macos-universal","os":"macos-15","arch":"arm64;x86_64","test":true}'
+          if [ "$matrix" = "[]" ]; then echo "::error::No platform selected"; exit 1; fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "Building version $version (${tag:-development build}) for: $(jq -r 'map(.name)|join(", ")' <<<"$matrix")" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: plan
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      # macOS 11 (Big Sur) or newer.
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxext-dev libxfixes-dev libxcursor-dev \
+            libxinerama-dev libxrender-dev libxft-dev libpango1.0-dev libcairo2-dev
+
+      - name: Configure
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          case "$RUNNER_OS" in
+            Windows) options=(-A "$ARCH") ;;
+            macOS)   options=(-DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=$ARCH") ;;
+            *)       options=(-DCMAKE_BUILD_TYPE=Release) ;;
+          esac
+          cmake -S . -B build "${options[@]}" \
+            -DNOTEPASS_VERSION=${{ needs.plan.outputs.version }} \
+            -DNOTEPASS_REPOSITORY=${{ github.repository }}
+
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cmake --build build --config Release --parallel 2>&1 | tee build.log; then
+            # Show the compiler errors on the summary page of the run.
+            grep -E "error( [A-Z]+[0-9]+)?:|undefined reference" build.log | sort -u | head -8 | sed 's/^ */::error::/' || true
+            exit 1
+          fi
+
+      - name: Test
+        if: matrix.test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp build/Release/notepass.exe "dist/notepass-${{ matrix.name }}.exe"
+            file="dist/notepass-${{ matrix.name }}.exe"
+            echo "program=build/Release/notepass.exe" >> "$GITHUB_ENV"
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            app="NotePass.app"
+            mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+            cp build/notepass "$app/Contents/MacOS/NotePass"
+            lipo "$app/Contents/MacOS/NotePass" -verify_arch arm64 x86_64
+            mkdir -p icon.iconset
+            for size in 16 32 128 256 512; do
+              sips -z $size $size assets/notepass.png --out "icon.iconset/icon_${size}x${size}.png" >/dev/null
+              double=$((size * 2))
+              sips -z $double $double assets/notepass.png --out "icon.iconset/icon_${size}x${size}@2x.png" >/dev/null
+            done
+            iconutil -c icns icon.iconset -o "$app/Contents/Resources/NotePass.icns"
+            cat > "$app/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>NotePass</string>
+            <key>CFBundleDisplayName</key><string>NotePass</string>
+            <key>CFBundleIdentifier</key><string>io.github.jmazyar.notepass</string>
+            <key>CFBundleExecutable</key><string>NotePass</string>
+            <key>CFBundleIconFile</key><string>NotePass</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${{ needs.plan.outputs.version }}</string>
+            <key>CFBundleVersion</key><string>${{ needs.plan.outputs.version }}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+            # Ad-hoc signature (no Apple developer account). The note is
+            # stored after the signed code, which the signature does not cover.
+            codesign --force --deep --sign - "$app"
+            codesign --verify --verbose "$app"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "dist/notepass-${{ matrix.name }}.zip"
+            file="dist/notepass-${{ matrix.name }}.zip"
+            echo "program=$app/Contents/MacOS/NotePass" >> "$GITHUB_ENV"
+          else
+            tar -czf "dist/notepass-${{ matrix.name }}.tar.gz" -C build notepass
+            file="dist/notepass-${{ matrix.name }}.tar.gz"
+            echo "program=build/notepass" >> "$GITHUB_ENV"
+          fi
+          {
+            echo "### ${{ matrix.name }}"
+            echo "| File | Size |"
+            echo "|---|---|"
+            echo "| $(basename "$file") | $(du -h "$file" | cut -f1) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the program with stored and damaged data
+        if: matrix.test
+        shell: bash
+        run: python3 .github/scripts/stored-data-check.py "$program" "$RUNNER_TEMP/stored-data-check"
+
+      - name: Show linked libraries (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue | Where-Object FullName -match 'Hostx64\\x64' | Select-Object -First 1
+          if ($dumpbin) {
+            $deps = & $dumpbin.FullName /dependents build\Release\notepass.exe
+            $deps
+            if ($deps -match 'VCRUNTIME|MSVCP') { Write-Error "notepass.exe needs the Visual C++ runtime DLLs"; exit 1 }
+          }
+
+      - name: Show linked libraries (Linux)
+        if: runner.os == 'Linux'
+        run: ldd build/notepass
+
+      - name: Show linked libraries (macOS)
+        if: runner.os == 'macOS'
+        run: otool -L build/notepass
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [plan, build]
+    if: inputs.mode != 'Build only' && needs.plan.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    environment: release  # only for the step "Sign for NotePass 0.1 and 0.2"
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+
+      - name: Checksums
+        run: (cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      # NotePass 0.1 and 0.2 install only signed updates; newer versions do not
+      # look at the signature. Once no such old copies are left, delete this
+      # step, the "environment" line above and the secret.
+      - name: Sign for NotePass 0.1 and 0.2
+        env:
+          KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::No signing key: NotePass 0.1 and 0.2 cannot update to this release."; exit 0
+          fi
+          (umask 077 && printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.pem")
+          { printf 'NotePass %s\n' "$TAG"; cat dist/SHA256SUMS.txt; } > "$RUNNER_TEMP/message"
+          openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in "$RUNNER_TEMP/message" | base64 -w0 > dist/SHA256SUMS.txt.sig
+          rm "$RUNNER_TEMP/key.pem"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          .github/scripts/release-notes.sh "$TAG" "$GITHUB_REPOSITORY" dist > notes.md
+
+          flags=(--latest)
+          case "$TAG" in *-*) flags=(--prerelease --latest=false) ;; esac
+
+          # Remove a leftover unpublished release from an earlier failed run.
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx true; then
+            gh release delete "$TAG" --yes
+          fi
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          gh release create "$TAG" dist/* --verify-tag --title "NotePass $TAG" --notes-file notes.md "${flags[@]}"
+          if [ "$(gh release view "$TAG" --json isDraft --jq '.isDraft')" = "true" ]; then
+            gh release edit "$TAG" --draft=false
+          fi
+          gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx false

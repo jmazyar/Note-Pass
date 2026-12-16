@@ -1,0 +1,10 @@
+build/
+dist/
+.cache/
+*.user
+.vs/
+.vscode/
+out/
+
+# Private signing key (never commit it)
+*signing-key*.pem
