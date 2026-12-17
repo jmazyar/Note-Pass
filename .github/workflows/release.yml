@@ -247,7 +247,6 @@ jobs:
     needs: [plan, build]
     if: inputs.mode != 'Build only' && needs.plan.outputs.tag != ''
     runs-on: ubuntu-24.04
-    environment: release  # only for the step "Sign for NotePass 0.1 and 0.2"
     permissions:
       contents: write
     steps:
@@ -261,22 +260,6 @@ jobs:
 
       - name: Checksums
         run: (cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
-
-      # NotePass 0.1 and 0.2 install only signed updates; newer versions do not
-      # look at the signature. Once no such old copies are left, delete this
-      # step, the "environment" line above and the secret.
-      - name: Sign for NotePass 0.1 and 0.2
-        env:
-          KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
-          TAG: ${{ needs.plan.outputs.tag }}
-        run: |
-          if [ -z "$KEY" ]; then
-            echo "::notice::No signing key: NotePass 0.1 and 0.2 cannot update to this release."; exit 0
-          fi
-          (umask 077 && printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.pem")
-          { printf 'NotePass %s\n' "$TAG"; cat dist/SHA256SUMS.txt; } > "$RUNNER_TEMP/message"
-          openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in "$RUNNER_TEMP/message" | base64 -w0 > dist/SHA256SUMS.txt.sig
-          rm "$RUNNER_TEMP/key.pem"
 
       - name: Publish
         env:

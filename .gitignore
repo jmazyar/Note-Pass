@@ -5,6 +5,7 @@ dist/
 .vs/
 .vscode/
 out/
-
-# Private signing key (never commit it)
-*signing-key*.pem
+.idea/
+.DS_Store
+CMakeUserPresets.json
+compile_commands.json

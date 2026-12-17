@@ -34,7 +34,7 @@ NotePass is a password-protected notepad in a single file, created by Javad Mazy
 - **Strong encryption.** Argon2id (256 MiB, 3 passes) turns your password into a key. XChaCha20-Poly1305 encrypts and authenticates everything: the note *and* the settings.
 - **Safe saving.** Every save writes a complete new copy of the program, checks it, and then swaps it in with an atomic rename. If the power fails halfway, the old file is still intact.
 - **Self-update.** With one click, NotePass looks for a new version on GitHub, verifies the download's checksum, and moves your encrypted note into the new version.
-- **Small and fast.** Written in C++20 with [FLTK](https://www.fltk.org). The program is only about 1 MB and starts at once.
+- **Small and fast.** Written in C++20 with [FLTK](https://www.fltk.org). The program is under 1 MB and starts at once.
 - Light and dark themes, seven color styles, adjustable font size, word wrap, keep on top, undo and redo, unsaved-changes warning.
 
 ## Download
@@ -144,7 +144,7 @@ NotePass goes online only when you check for or install an update, and sends not
 
 **Can I open the same file twice?** No. A second window of the same file would overwrite the first one's saves, so NotePass refuses to open it twice. Different copies (for example `Work.exe` and `Home.exe`) can be open at the same time.
 
-**Why does saving take a moment on a slow USB stick?** Each save writes the whole program file (about 1 MB plus your note) and waits until it is really on the disk.
+**Why does saving take a moment on a slow USB stick?** Each save writes the whole program file (under 1 MB plus your note) and waits until it is really on the disk.
 
 **Which Windows version do I need?** The 64-bit file runs on almost every PC from the last 15 years. Use the 32-bit file only on a 32-bit Windows. (Settings → System → About shows "System type".)
 
