@@ -1,4 +1,4 @@
-# NotePass
+# <img src="assets/notepass.png" width="32" alt=""> NotePass
 
 NotePass is a password-protected notepad in a single file, created by Javad Mazyar. Your notes and settings are encrypted and stored **inside the program itself**.
 
