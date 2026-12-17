@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/jmazyar/Note-Pass/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jmazyar/Note-Pass?label=release"></a>
   <a href="https://github.com/jmazyar/Note-Pass/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/jmazyar/Note-Pass/total?label=downloads&color=brightgreen"></a>
-  <a href="https://www.fltk.org"><img alt="Made with FLTK" src="https://img.shields.io/badge/made%20with-FLTK-2379F4"></a>
+  <a href="https://www.fltk.org"><img alt="Built with C++ and FLTK" src="https://img.shields.io/badge/built%20with-C%2B%2B%20%7C%20FLTK-2379F4"></a>
 </p>
 
 <p align="center">
