@@ -208,7 +208,6 @@ CheckStatus check(Release &out, std::string &error) {
 
     out.version = version;
     out.tag = *tag;
-    out.page_url = "https://github.com/" + repo + "/releases/tag/" + *tag;
     const std::string base = "https://github.com/" + repo + "/releases/download/" + *tag + "/";
     out.asset_url = base + asset_name();
     out.sums_url = base + "SHA256SUMS.txt";

@@ -25,7 +25,6 @@ bool enabled();
 struct Release {
     std::string version;  // without the leading "v"
     std::string tag;
-    std::string page_url;
     std::string asset_url;
     std::string sums_url;
 };

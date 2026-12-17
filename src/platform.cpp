@@ -12,7 +12,6 @@
 
 #if defined(_WIN32)
 #  include <windows.h>
-#  include <shellapi.h>
 #else
 #  include <cerrno>
 #  include <csignal>
@@ -220,11 +219,6 @@ fs::path make_private_temp_dir() {
     return dir;
 }
 
-void open_url(const std::string &url) {
-    if (url.rfind("https://", 0) != 0) return;
-    ShellExecuteW(nullptr, L"open", widen(url).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-}
-
 bool system_prefers_dark() {
     DWORD light = 1, size = sizeof light;
     RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
@@ -392,15 +386,6 @@ fs::path make_private_temp_dir() {
     std::string tmpl = std::string(base && *base ? base : "/tmp") + "/notepass-XXXXXX";
     if (!::mkdtemp(tmpl.data())) throw std::runtime_error("Cannot create a temporary folder.");
     return fs::path(tmpl);
-}
-
-void open_url(const std::string &url) {
-    if (url.rfind("https://", 0) != 0) return;
-#if defined(__APPLE__)
-    spawn_detached("/usr/bin/open", {url});
-#else
-    spawn_detached("xdg-open", {url});
-#endif
 }
 
 bool system_prefers_dark() {

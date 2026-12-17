@@ -125,7 +125,7 @@ The full format is documented in [`src/vault.h`](src/vault.h) and [`src/image.h`
 
 ## Updates
 
-*Settings → Check for updates* asks GitHub whether a newer release exists. NotePass never does this on its own. If there is one, close the settings, and a banner offers **Update now**:
+*Settings → Check for updates* asks GitHub whether a newer release exists. NotePass never does this on its own. If there is one, an **Update** button appears in the same row:
 
 1. The new program for your platform and `SHA256SUMS.txt` are downloaded with the system's `curl` (built into Windows 10/11 and macOS, and installed on almost every Linux).
 2. The program is checked against the published SHA-256 checksum. If it does not match, it is discarded and nothing changes.

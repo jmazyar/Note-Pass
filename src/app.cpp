@@ -233,8 +233,6 @@ void App::open_editor(Document &doc) {
     editor_->on_password = [this] { show_change_password(); };
     editor_->on_settings = [this] { show_settings(); };
     editor_->on_close = [this] { close(); };
-    editor_->on_update = [this] { install_update(); };
-    editor_->on_whats_new = [this] { open_url(release_->page_url); };
     editor_->on_pin = [this] {
         settings_.on_top = !settings_.on_top;
         change_settings();
@@ -318,6 +316,8 @@ void App::show_settings() {
     settings_window_ = std::make_unique<ui::SettingsWindow>(settings_, update::current_version(), update::enabled());
     settings_window_->on_change = [this] { change_settings(); };
     settings_window_->on_check_update = [this] { check_update(); };
+    settings_window_->on_update = [this] { install_update(); };
+    if (release_) settings_window_->offer_update(release_->version);
 }
 
 void App::show_change_password() {
@@ -394,8 +394,7 @@ void App::check_update() {
             switch (result.status) {
             case update::CheckStatus::Available:
                 release_ = result.release;
-                editor_->offer_update(release_->version);
-                report("NotePass " + release_->version + " is available. Close this window to install it.");
+                settings_window_->offer_update(release_->version);
                 break;
             case update::CheckStatus::UpToDate:
                 report("You have the latest version.");

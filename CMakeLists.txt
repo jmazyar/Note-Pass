@@ -62,7 +62,7 @@ target_compile_definitions(notepass_core PRIVATE
     NOTEPASS_REPOSITORY="${NOTEPASS_REPOSITORY}")
 if(WIN32)
     target_compile_definitions(notepass_core PUBLIC UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-    target_link_libraries(notepass_core PUBLIC advapi32 bcrypt shell32)
+    target_link_libraries(notepass_core PUBLIC advapi32 bcrypt)
 endif()
 target_compile_options(notepass_core PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/W4,-Wall;-Wextra>)
 

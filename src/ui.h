@@ -69,7 +69,7 @@ public:
     EditorWindow(const std::string &text, const Settings &settings);
     ~EditorWindow() override;
 
-    std::function<void()> on_save, on_password, on_settings, on_close, on_update, on_whats_new, on_pin;
+    std::function<void()> on_save, on_password, on_settings, on_close, on_pin;
     std::function<void(int)> on_font_size;  // changed with the keyboard
 
     std::string text() const;
@@ -77,7 +77,6 @@ public:
     void set_modified(bool modified);
     void set_status(const std::string &text, bool error = false);
     void set_busy(const std::string &text);  // empty = ready again
-    void offer_update(const std::string &version);
 
     void apply(const Settings &settings);       // font size, line wrapping, always on top
     void store_size(Settings &settings) const;  // unless maximized or minimized
@@ -94,9 +93,9 @@ private:
 
     Fl_Text_Buffer buffer_;
     Fl_Text_Editor *editor_ = nullptr;
-    Fl_Flex *layout_ = nullptr, *toolbar_ = nullptr, *banner_ = nullptr;
-    Fl_Button *save_ = nullptr, *undo_ = nullptr, *redo_ = nullptr, *update_ = nullptr, *pin_ = nullptr;
-    Fl_Box *status_ = nullptr, *count_ = nullptr, *banner_text_ = nullptr;
+    Fl_Flex *layout_ = nullptr, *toolbar_ = nullptr;
+    Fl_Button *save_ = nullptr, *undo_ = nullptr, *redo_ = nullptr, *pin_ = nullptr;
+    Fl_Box *status_ = nullptr, *count_ = nullptr;
     Settings settings_;
     std::string status_text_, busy_text_;
     bool status_error_ = false, modified_ = false, on_top_ = false;
@@ -108,11 +107,13 @@ public:
     // `settings` is changed directly; `on_change` is called after each change.
     SettingsWindow(Settings &settings, const std::string &version, bool updates_supported);
 
-    std::function<void()> on_change, on_check_update;
+    std::function<void()> on_change, on_check_update, on_update;
     void set_update_status(const std::string &text);
+    void offer_update(const std::string &version);  // shows the Update button
 
 private:
     Fl_Box *update_status_ = nullptr;
+    Fl_Button *update_ = nullptr;
 };
 
 }  // namespace np::ui

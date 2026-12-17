@@ -34,8 +34,6 @@ std::filesystem::path system_tool(const char *name);
 // A fresh private directory in the system temp folder.
 std::filesystem::path make_private_temp_dir();
 
-void open_url(const std::string &url);
-
 // The light/dark choice in the system settings (false if unknown).
 bool system_prefers_dark();
 

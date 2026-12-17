@@ -530,8 +530,8 @@ private:
     }
 };
 
-constexpr int kMinWidth = 420, kMinHeight = 240;
-constexpr int kFullToolbarWidth = 620;
+constexpr int kMinWidth = 460, kMinHeight = 240;
+constexpr int kFullToolbarWidth = 620;  // below this: no Undo and Redo buttons
 
 Fl_Flex *make_row(Fl_Flex *parent, int height) {
     auto *row = new Fl_Flex(Fl_Flex::HORIZONTAL);
@@ -565,6 +565,7 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     toolbar_->margin(6, 6, 6, 6);
     toolbar_->gap(6);
     save_ = add_button(toolbar_, "Save", [this] { on_save(); });
+    toolbar_->fixed(save_, 2 * static_cast<Button *>(save_)->wanted_width());
     undo_ = add_button(toolbar_, "Undo", [this] { Fl_Text_Editor::kf_undo(0, editor_); });
     redo_ = add_button(toolbar_, "Redo", [this] { Fl_Text_Editor::kf_redo(0, editor_); });
     new Fl_Box(0, 0, 0, 0);
@@ -572,22 +573,6 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     add_button(toolbar_, "Password…", [this] { on_password(); });
     add_button(toolbar_, "Settings…", [this] { on_settings(); });
     toolbar_->end();
-
-    banner_ = make_row(layout_, 43);
-    banner_->margin(12, 6, 6, 6);
-    banner_->gap(6);
-    banner_->color(kAccent);
-    banner_text_ = add_text(kTextSize, FL_ALIGN_LEFT);
-    banner_text_->labelcolor(kAccentText);
-    update_ = add_button(banner_, "Update now", [this] { on_update(); });
-    add_button(banner_, "What's new", [this] { on_whats_new(); });
-    add_button(banner_, "Later", [this] {
-        banner_->hide();
-        layout_->layout();
-        redraw();
-    });
-    banner_->end();
-    banner_->hide();
 
     auto *paper = new Fl_Flex(Fl_Flex::HORIZONTAL);
     paper->box(FL_FLAT_BOX);
@@ -678,7 +663,6 @@ void EditorWindow::set_busy(const std::string &text) {
     busy_text_ = text;
     static_cast<NoteEditor *>(editor_)->busy = !text.empty();
     text.empty() ? toolbar_->activate() : toolbar_->deactivate();
-    text.empty() ? banner_->activate() : banner_->deactivate();
     refresh();
     if (!Fl::modal()) editor_->take_focus();
     Fl::flush();
@@ -696,13 +680,6 @@ void EditorWindow::refresh() {
     buffer_.can_redo() ? redo_->activate() : redo_->deactivate();
     copy_label(modified_ ? "• NotePass" : "NotePass");
     status_->parent()->redraw();
-}
-
-void EditorWindow::offer_update(const std::string &version) {
-    banner_text_->copy_label(("NotePass " + version + " is available.").c_str());
-    banner_->show();
-    layout_->layout();
-    redraw();
 }
 
 void EditorWindow::apply(const Settings &settings) {
@@ -749,11 +726,8 @@ void EditorWindow::resize(int x, int y, int w, int h) {
     Fl_Double_Window::resize(x, y, w, h);
 }
 
-// A narrow window has a smaller Save button and no Undo and Redo buttons.
 void EditorWindow::fit_toolbar(int width) {
-    const bool full = width >= kFullToolbarWidth;
-    toolbar_->fixed(save_, static_cast<Button *>(save_)->wanted_width() * (full ? 2 : 1));
-    for (Fl_Widget *button : {undo_, redo_}) full ? button->show() : button->hide();
+    for (Fl_Widget *button : {undo_, redo_}) width >= kFullToolbarWidth ? button->show() : button->hide();
     toolbar_->layout();
 }
 
@@ -832,6 +806,13 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
     std::vector<Button *> buttons;
     if (updates_supported) buttons.push_back(new Button("Check for updates", [this] { on_check_update(); }));
     buttons.push_back(close);
+    auto *update = new Button("Update", [this] {
+        hide();
+        on_update();
+    }, true);
+    update->resize(column.x, column.y, std::max(update->wanted_width(), 72), kControlHeight);
+    update->hide();
+    update_ = update;
     column.buttons(buttons);
     end();
     resizable(nullptr);
@@ -846,6 +827,11 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
 void SettingsWindow::set_update_status(const std::string &text) {
     update_status_->copy_label(plain(text).c_str());
     redraw();
+}
+
+void SettingsWindow::offer_update(const std::string &version) {
+    set_update_status("NotePass " + version + " is available.");
+    update_->show();
 }
 
 }  // namespace np::ui
