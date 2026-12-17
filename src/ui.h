@@ -83,11 +83,13 @@ public:
     void store_size(Settings &settings) const;  // unless maximized or minimized
 
     int handle(int event) override;
+    void resize(int x, int y, int w, int h) override;
 
 private:
     void refresh();
     void zoom(int size);
     void keep_on_top(bool on);
+    void fit_toolbar(int width);
     void text_changed(int pos, int inserted, int deleted, const char *deleted_text);
 
     Fl_Text_Buffer buffer_;

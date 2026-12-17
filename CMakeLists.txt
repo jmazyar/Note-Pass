@@ -45,9 +45,6 @@ endif()
 # ── Monocypher (vendored) ──────────────────────────────────────────────────
 add_library(monocypher STATIC assets/third_party/monocypher/monocypher.c)
 target_include_directories(monocypher PUBLIC assets/third_party/monocypher)
-# Speed matters here: it makes every password guess of an attacker cost as much
-# as possible for the time that unlocking takes.
-target_compile_options(monocypher PRIVATE $<IF:$<C_COMPILER_ID:MSVC>,$<$<CONFIG:Release>:/O2>,-O3>)
 
 # ── Core (no windows): encryption, storage, updates ────────────────────────
 add_library(notepass_core STATIC
@@ -129,6 +126,8 @@ patch_fltk(src/Fl_Text_Display.cxx
 patch_fltk(src/Fl_Text_Display.cxx
     "    nSegs = 2;\n  }\n  fl_color( mCursor_color );\n"
     "  }\n  fl_color( mCursor_color );\n  if (mCursorStyle == SIMPLE_CURSOR) fl_rectf(X, Y, 2, fontHeight);\n")
+# Leave out the drawings for "@" symbols in labels; the app has none.
+patch_fltk(src/fl_symbols.cxx "  if (beenhere) return;\n  beenhere = 1;\n" "  return;\n")
 if(WIN32)
     # FLTK brings its own rint() and copysign() for old compilers. The C runtime
     # has both, and on ARM64 the linker refuses the second rint().

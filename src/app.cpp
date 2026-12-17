@@ -17,12 +17,18 @@ constexpr std::size_t kMinPasswordLength = 8;
 
 // Runs `work` on another thread, then `done` with its result on this one.
 // `work` must not use the App: the program may end while it is running.
+void run_on_thread(std::function<void()> work, std::function<void()> done) {
+    std::thread([work = std::move(work), done = std::move(done)]() mutable {
+        work();
+        ui::post(std::move(done));
+    }).detach();
+}
+
 template <typename Work, typename Done>
 void run_async(Work work, Done done) {
-    std::thread([work = std::move(work), done = std::move(done)]() mutable {
-        auto result = std::make_shared<decltype(work())>(work());
-        ui::post([result, done = std::move(done)]() mutable { done(*result); });
-    }).detach();
+    auto result = std::make_shared<decltype(work())>();
+    run_on_thread([result, work = std::move(work)]() mutable { *result = work(); },
+                  [result, done = std::move(done)]() mutable { done(*result); });
 }
 
 struct DerivedKey {

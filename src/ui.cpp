@@ -351,10 +351,10 @@ void init() {
     const HICON icon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
     Fl_Window::default_icons(icon, icon);
 #elif !defined(__APPLE__)
-    static const uchar pixels[] = {
 #  include "icon.inc"
-    };
-    static const Fl_RGB_Image icon(pixels, 48, 48, 4);
+    static uchar rgba[sizeof pixels * 4];
+    for (std::size_t i = 0; i < sizeof rgba; ++i) rgba[i] = colors[pixels[i / 4]][i % 4];
+    static const Fl_RGB_Image icon(rgba, 48, 48, 4);
     Fl_Window::default_icon(&icon);
 #endif
     apply_style({});
@@ -530,7 +530,8 @@ private:
     }
 };
 
-constexpr int kMinWidth = 620;  // all toolbar buttons fit
+constexpr int kMinWidth = 420, kMinHeight = 240;
+constexpr int kFullToolbarWidth = 620;
 
 Fl_Flex *make_row(Fl_Flex *parent, int height) {
     auto *row = new Fl_Flex(Fl_Flex::HORIZONTAL);
@@ -556,7 +557,7 @@ Fl_Box *add_text(int size, Fl_Align align) {
 }  // namespace
 
 EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
-    : Fl_Double_Window(std::max(settings.window_width, kMinWidth), std::max(settings.window_height, 320), "NotePass"),
+    : Fl_Double_Window(std::max(settings.window_width, kMinWidth), std::max(settings.window_height, kMinHeight), "NotePass"),
       settings_(settings) {
     layout_ = new Fl_Flex(0, 0, w(), h(), Fl_Flex::VERTICAL);
 
@@ -564,7 +565,6 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     toolbar_->margin(6, 6, 6, 6);
     toolbar_->gap(6);
     save_ = add_button(toolbar_, "Save", [this] { on_save(); });
-    toolbar_->fixed(save_, 2 * static_cast<Button *>(save_)->wanted_width());
     undo_ = add_button(toolbar_, "Undo", [this] { Fl_Text_Editor::kf_undo(0, editor_); });
     redo_ = add_button(toolbar_, "Redo", [this] { Fl_Text_Editor::kf_redo(0, editor_); });
     new Fl_Box(0, 0, 0, 0);
@@ -606,7 +606,8 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     layout_->end();
     end();
     resizable(layout_);
-    size_range(kMinWidth, 320);
+    fit_toolbar(w());
+    size_range(kMinWidth, kMinHeight);
 
     // FLTK keeps the text as a C string: a zero byte would end the note there.
     std::string clean = text;
@@ -741,6 +742,19 @@ void EditorWindow::store_size(Settings &settings) const {
     if (!visible() || maximize_active() || fullscreen_active()) return;
     settings.window_width = w();
     settings.window_height = h();
+}
+
+void EditorWindow::resize(int x, int y, int w, int h) {
+    fit_toolbar(w);
+    Fl_Double_Window::resize(x, y, w, h);
+}
+
+// A narrow window has a smaller Save button and no Undo and Redo buttons.
+void EditorWindow::fit_toolbar(int width) {
+    const bool full = width >= kFullToolbarWidth;
+    toolbar_->fixed(save_, static_cast<Button *>(save_)->wanted_width() * (full ? 2 : 1));
+    for (Fl_Widget *button : {undo_, redo_}) full ? button->show() : button->hide();
+    toolbar_->layout();
 }
 
 void EditorWindow::zoom(int size) { on_font_size(std::clamp(size, kMinFontSize, kMaxFontSize)); }

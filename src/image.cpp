@@ -252,7 +252,8 @@ fs::path restore_moved_aside(const fs::path &self) {
 
 std::vector<fs::path> find_leftovers(const fs::path &exe) {
     const std::string prefix = leftover_prefix(exe);
-    std::vector<std::pair<fs::file_time_type, fs::path>> found;
+    std::vector<fs::path> paths;  // newest first
+    std::vector<fs::file_time_type> times;
     std::error_code ec;
     for (fs::directory_iterator it(exe.parent_path(), ec), end; !ec && it != end; it.increment(ec)) {
         const std::string name = path_utf8(it->path().filename());
@@ -269,11 +270,12 @@ std::vector<fs::path> find_leftovers(const fs::path &exe) {
 #endif
         if (!ours) continue;
         std::error_code ignored;
-        found.emplace_back(fs::last_write_time(it->path(), ignored), it->path());
+        const auto time = fs::last_write_time(it->path(), ignored);
+        std::size_t at = 0;
+        while (at < times.size() && times[at] >= time) ++at;
+        times.insert(times.begin() + static_cast<std::ptrdiff_t>(at), time);
+        paths.insert(paths.begin() + static_cast<std::ptrdiff_t>(at), it->path());
     }
-    std::sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
-    std::vector<fs::path> paths;
-    for (auto &f : found) paths.push_back(std::move(f.second));
     return paths;
 }
 
