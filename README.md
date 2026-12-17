@@ -1,32 +1,19 @@
-<p align="center">
-  <img src="assets/notepass.png" width="96" alt="NotePass icon">
-</p>
+# NotePass
 
-<h1 align="center">NotePass</h1>
+NotePass is a password-protected notepad in a single file, created by Javad Mazyar. Your notes and settings are encrypted and stored **inside the program itself**.
 
-<p align="center">
-  A password-protected notepad in a single file.<br>
-  Your notes and settings are encrypted and stored <b>inside the program itself</b>.
-</p>
+[![Latest release](https://img.shields.io/github/v/release/jmazyar/Note-Pass?label=latest%20release&logo=github&sort=semver)](https://github.com/jmazyar/Note-Pass/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/jmazyar/Note-Pass/total?logo=github)](https://github.com/jmazyar/Note-Pass/releases)
+[![Built with C++20](https://img.shields.io/badge/built%20with-C%2B%2B20-00599C?logo=cplusplus&logoColor=white)](https://isocpp.org)
+[![Built with FLTK](https://img.shields.io/badge/built%20with-FLTK-2379F4)](https://www.fltk.org)
 
-<p align="center">
-  <a href="https://github.com/jmazyar/Note-Pass/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/jmazyar/Note-Pass?label=release"></a>
-  <a href="https://github.com/jmazyar/Note-Pass/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/jmazyar/Note-Pass/total?label=downloads&color=brightgreen"></a>
-  <a href="https://www.fltk.org"><img alt="Built with C++ and FLTK" src="https://img.shields.io/badge/built%20with-C%2B%2B%20%7C%20FLTK-2379F4"></a>
-</p>
+[![Download](https://img.shields.io/badge/Download-2563EB?style=for-the-badge&logo=github&logoColor=white)](#download)
 
-<p align="center">
-  <a href="#download"><img src="assets/download-button.svg" height="44" alt="Download the latest version"></a>
-</p>
-
-<p align="center">
-  <img src="assets/screenshots/editor.png" width="720" alt="NotePass editor">
-</p>
+![NotePass editor with a sample note](assets/screenshot.png)
 
 ## Contents
 
 - [Features](#features)
-- [Screenshots](#screenshots)
 - [Download](#download)
 - [Getting started](#getting-started)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -46,15 +33,7 @@
 - **Safe saving.** Every save writes a complete new copy of the program, checks it, and then swaps it in with an atomic rename. If the power fails halfway, the old file is still intact.
 - **Self-update.** With one click, NotePass looks for a new version on GitHub, verifies the download's checksum, and moves your encrypted note into the new version.
 - **Small and fast.** Written in C++20 with [FLTK](https://www.fltk.org). The program is only about 1 MB and starts at once.
-- Light and dark themes, seven color styles, adjustable font size, word wrap, always on top, undo and redo, unsaved-changes warning.
-
-## Screenshots
-
-| First start | Settings |
-|---|---|
-| <img src="assets/screenshots/setup.png" width="420" alt="Choose a password"> | <img src="assets/screenshots/settings.png" width="420" alt="Settings"> |
-| **Editor** | **Dark theme** |
-| <img src="assets/screenshots/editor.png" width="420" alt="Editor"> | <img src="assets/screenshots/dark.png" width="420" alt="Editor, dark theme"> |
+- Light and dark themes, seven color styles, adjustable font size, word wrap, keep on top, undo and redo, unsaved-changes warning.
 
 ## Download
 
@@ -159,7 +138,7 @@ NotePass goes online only when you check for or install an update, and sends not
 
 **Can I recover a forgotten password?** No. Nobody can, which is the point.
 
-**Where are my settings stored?** Inside the same encrypted payload as the note: window size, font size, theme, color, word wrap, and always on top. They load after you unlock.
+**Where are my settings stored?** Inside the same encrypted payload as the note: window size, font size, theme, color, word wrap, and keep on top. They load after you unlock.
 
 **Can I open the same file twice?** No. A second window of the same file would overwrite the first one's saves, so NotePass refuses to open it twice. Different copies (for example `Work.exe` and `Home.exe`) can be open at the same time.
 
@@ -208,7 +187,7 @@ src/program_size.*  where the program ends and stored data begins (PE, ELF, Mach
 src/updater.*       GitHub release check, download, checksum check
 src/platform.*      Windows/macOS/Linux specifics (processes, single instance, paths)
 src/sha256.*        SHA-256 for update verification
-assets/             icons, screenshots, unit tests (run with ctest), Monocypher
+assets/             icons, screenshot, unit tests (run with ctest), Monocypher
 .github/            Build/Release workflow and its scripts
 ```
 

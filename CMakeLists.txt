@@ -118,6 +118,13 @@ endfunction()
 patch_fltk(src/Fl_Text_Display.cxx
     "double xAbs = (mode==GET_WIDTH) ? startX : startX+mHorizOffset-text_area.x;"
     "double xAbs = startX - X;")
+# A tab that ends right behind a word looks like no tab: go to the next stop.
+patch_fltk(src/Fl_Text_Display.cxx
+    "w = ((int(xAbs/tab)+1)*tab) - xAbs;"
+    "w = ((int(xAbs/tab + 0.15)+1)*tab) - xAbs;")
+patch_fltk(src/Fl_Text_Display.cxx
+    "return (((xPix/tab)+1)*tab) - xPix;"
+    "return ((int(double(xPix)/tab + 0.15)+1)*tab) - xPix;")
 # The cursor is drawn as two lines, with a gap between them at 150 % scaling.
 patch_fltk(src/Fl_Text_Display.cxx
     "    nSegs = 2;\n  }\n  fl_color( mCursor_color );\n"

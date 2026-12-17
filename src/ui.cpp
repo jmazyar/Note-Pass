@@ -568,7 +568,7 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     undo_ = add_button(toolbar_, "Undo", [this] { Fl_Text_Editor::kf_undo(0, editor_); });
     redo_ = add_button(toolbar_, "Redo", [this] { Fl_Text_Editor::kf_redo(0, editor_); });
     new Fl_Box(0, 0, 0, 0);
-    pin_ = add_button(toolbar_, "Always on top", [this] { on_pin(); });
+    pin_ = add_button(toolbar_, "Keep on top", [this] { on_pin(); });
     add_button(toolbar_, "Password…", [this] { on_password(); });
     add_button(toolbar_, "Settings…", [this] { on_settings(); });
     toolbar_->end();
@@ -615,7 +615,7 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     buffer_.canUndo(0);  // Undo must not be able to remove the loaded note
     buffer_.text(clean.c_str());
     buffer_.canUndo(1);
-    buffer_.tab_distance(4);
+    buffer_.tab_distance(8);
     characters_ = static_cast<long>(utf8_length(clean));
     secure_wipe(clean);
     buffer_.add_modify_callback([](int pos, int inserted, int deleted, int, const char *deleted_text, void *self) {
@@ -805,6 +805,8 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
 
     column.line();
     column.text("NotePass " + version, kTextSize, true);
+    column.y += 2;
+    column.text("Your notes and settings are stored encrypted inside this program file.", kSmallText);
     column.y += 2;
     column.text("Built with C++ and FLTK by Javad Mazyar", kSmallText);
     column.y += 6;
