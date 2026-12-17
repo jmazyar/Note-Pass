@@ -7,7 +7,9 @@ NotePass is a password-protected notepad in a single file, created by Javad Mazy
 [![Built with C++20](https://img.shields.io/badge/built%20with-C%2B%2B20-00599C?logo=cplusplus&logoColor=white)](https://isocpp.org)
 [![Built with FLTK](https://img.shields.io/badge/built%20with-FLTK-2379F4)](https://www.fltk.org)
 
-[![Download](https://img.shields.io/badge/Download-2563EB?style=for-the-badge&logo=github&logoColor=white)](#download)
+<p align="center">
+  <a href="#download"><img alt="Download" src="https://img.shields.io/badge/Download-2563EB?style=for-the-badge&logo=github&logoColor=white"></a>
+</p>
 
 ![NotePass editor with a sample note](assets/screenshot.png)
 
