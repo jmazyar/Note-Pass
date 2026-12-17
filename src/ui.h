@@ -69,7 +69,7 @@ public:
     EditorWindow(const std::string &text, const Settings &settings);
     ~EditorWindow() override;
 
-    std::function<void()> on_save, on_password, on_settings, on_close, on_update, on_whats_new;
+    std::function<void()> on_save, on_password, on_settings, on_close, on_update, on_whats_new, on_pin;
     std::function<void(int)> on_font_size;  // changed with the keyboard
 
     std::string text() const;
@@ -79,7 +79,7 @@ public:
     void set_busy(const std::string &text);  // empty = ready again
     void offer_update(const std::string &version);
 
-    void apply(const Settings &settings);       // font size and line wrapping
+    void apply(const Settings &settings);       // font size, line wrapping, always on top
     void store_size(Settings &settings) const;  // unless maximized or minimized
 
     int handle(int event) override;
@@ -87,16 +87,17 @@ public:
 private:
     void refresh();
     void zoom(int size);
+    void keep_on_top(bool on);
     void text_changed(int pos, int inserted, int deleted, const char *deleted_text);
 
     Fl_Text_Buffer buffer_;
     Fl_Text_Editor *editor_ = nullptr;
     Fl_Flex *layout_ = nullptr, *toolbar_ = nullptr, *banner_ = nullptr;
-    Fl_Button *save_ = nullptr, *undo_ = nullptr, *redo_ = nullptr, *update_ = nullptr;
+    Fl_Button *save_ = nullptr, *undo_ = nullptr, *redo_ = nullptr, *update_ = nullptr, *pin_ = nullptr;
     Fl_Box *status_ = nullptr, *count_ = nullptr, *banner_text_ = nullptr;
     Settings settings_;
     std::string status_text_, busy_text_;
-    bool status_error_ = false, modified_ = false;
+    bool status_error_ = false, modified_ = false, on_top_ = false;
     long characters_ = 0;
 };
 

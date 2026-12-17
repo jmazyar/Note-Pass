@@ -25,7 +25,7 @@ $(row notepass-linux-arm64.tar.gz "Linux (ARM64)")
 
 NotePass is a single program file. Your notes and settings are stored, encrypted, inside it. Keep a copy of the file somewhere safe as a backup.
 
-**Already using NotePass?** Open it, unlock it, and accept the update offer, or use *Settings → Check for updates*. Your note is carried over into the new version.
+**Already using NotePass?** Unlock it and use *Settings → Check for updates*. Your note is carried over into the new version.
 
 The files are not signed by Microsoft or Apple. On Windows, SmartScreen may show *More info → Run anyway* the first time. On macOS, move NotePass.app to Applications, then right-click it and choose *Open* the first time.
 

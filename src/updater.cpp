@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
-#include <sstream>
 
 #ifndef NOTEPASS_VERSION
 #  define NOTEPASS_VERSION "0.0.0"
@@ -29,6 +28,14 @@ struct Version {
     std::string pre;
 };
 
+// Removes the text up to the first `separator` from `rest` and returns it.
+std::string cut(std::string &rest, char separator) {
+    const auto at = rest.find(separator);
+    std::string piece = rest.substr(0, at);
+    rest.erase(0, at == std::string::npos ? at : at + 1);
+    return piece;
+}
+
 std::optional<Version> parse_version(std::string s) {
     if (!s.empty() && (s[0] == 'v' || s[0] == 'V')) s.erase(0, 1);
     Version v;
@@ -38,10 +45,9 @@ std::optional<Version> parse_version(std::string s) {
         v.pre = s.substr(dash + 1);
         s.resize(dash);
     }
-    std::stringstream in(s);
-    std::string piece;
     int i = 0;
-    while (std::getline(in, piece, '.')) {
+    while (!s.empty()) {
+        const std::string piece = cut(s, '.');
         if (i >= 3 || piece.empty() || piece.size() > 9 ||
             !std::all_of(piece.begin(), piece.end(), [](unsigned char c) { return std::isdigit(c); }))
             return std::nullopt;
@@ -144,13 +150,12 @@ std::optional<std::string> tag_from_url(const std::string &url) {
     return tag;
 }
 
-std::optional<std::string> checksum_for(const std::string &sums, const std::string &file) {
-    std::istringstream in(sums);
-    std::string line;
-    while (std::getline(in, line)) {
-        std::istringstream fields(line);
-        std::string hash, name;
-        if (!(fields >> hash >> name)) continue;
+std::optional<std::string> checksum_for(std::string sums, const std::string &file) {
+    while (!sums.empty()) {
+        std::string name = cut(sums, '\n');  // "<hash>  <name>"
+        std::string hash = cut(name, ' ');
+        name.erase(0, name.find_first_not_of(' '));
+        while (!name.empty() && std::isspace(static_cast<unsigned char>(name.back()))) name.pop_back();
         if (!name.empty() && name[0] == '*') name.erase(0, 1);  // binary-mode marker
         if (name != file) continue;
         std::transform(hash.begin(), hash.end(), hash.begin(),

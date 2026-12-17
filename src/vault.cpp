@@ -48,7 +48,8 @@ constexpr const char *kKeyFontSize = "font.size";
 constexpr const char *kKeyWrap = "editor.wrap";
 constexpr const char *kKeyTheme = "theme";
 constexpr const char *kKeyColor = "color";
-constexpr const char *kKeyUpdates = "updates.check";
+constexpr const char *kKeyOnTop = "window.top";
+constexpr const char *kKeyUpdates = "updates.check";  // used up to 2026-12; dropped
 
 std::optional<int> parse_int(const std::string &s) {
     int v = 0;
@@ -67,14 +68,14 @@ SecretBytes encode_document(const Document &doc) {
     std::string wrap = doc.settings.word_wrap ? "1" : "0";
     std::string theme = std::to_string(doc.settings.theme);
     std::string color = std::to_string(doc.settings.color);
-    std::string updates = doc.settings.check_updates ? "1" : "0";
+    std::string on_top = doc.settings.on_top ? "1" : "0";
     entries.emplace_back(kKeyWidth, &width);
     entries.emplace_back(kKeyHeight, &height);
     entries.emplace_back(kKeyFontSize, &font);
     entries.emplace_back(kKeyWrap, &wrap);
     entries.emplace_back(kKeyTheme, &theme);
     entries.emplace_back(kKeyColor, &color);
-    entries.emplace_back(kKeyUpdates, &updates);
+    entries.emplace_back(kKeyOnTop, &on_top);
     for (const auto &[k, v] : doc.unknown) entries.emplace_back(k, &v);
     entries.emplace_back(kKeyText, &doc.text);
 
@@ -146,8 +147,10 @@ bool decode_document(const std::uint8_t *data, std::size_t size, Document &out) 
             set_int(doc.settings.theme, 0, 2);
         } else if (key == kKeyColor) {
             set_int(doc.settings.color, 0, 6);
+        } else if (key == kKeyOnTop) {
+            doc.settings.on_top = value != "0";
         } else if (key == kKeyUpdates) {
-            doc.settings.check_updates = value != "0";
+            // ignored
         } else {
             doc.unknown[key] = std::move(value);
         }

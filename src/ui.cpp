@@ -19,6 +19,9 @@
 
 #if defined(_WIN32)
 #  include <dwmapi.h>
+#elif defined(__APPLE__)
+#  include <objc/message.h>
+#  include <objc/runtime.h>
 #endif
 
 namespace np::ui {
@@ -68,10 +71,21 @@ constexpr Fl_Boxtype kFieldBox = FL_FREE_BOXTYPE;
 constexpr int kTextSize = 13, kSmallText = 12, kControlHeight = 31;
 
 void draw_rounded(int x, int y, int w, int h, Fl_Color fill, Fl_Color border) {
-    fl_color(fill);
-    fl_rounded_rectf(x, y, w, h, 4);
+    // Circles in the corners: FLTK's own rounded boxes look cut off on Windows.
+    const auto shape = [](int x, int y, int w, int h, int size) {
+        for (const int left : {x, x + w - size})
+            for (const int top : {y, y + h - size}) fl_pie(left, top, size, size, 0, 360);
+        fl_rectf(x + size / 2, y, w - size, h);
+        fl_rectf(x, y + size / 2, w, h - size);
+    };
+    fl_push_clip(x, y, w, h);
     fl_color(border);
-    fl_rounded_rect(x, y, w, h, 4);
+    shape(x, y, w, h, 10);
+    if (fill != border) {
+        fl_color(fill);
+        shape(x + 1, y + 1, w - 2, h - 2, 8);
+    }
+    fl_pop_clip();
 }
 
 void draw_button_box(int x, int y, int w, int h, Fl_Color c) {
@@ -97,6 +111,10 @@ public:
         color(primary ? kAccent : kButton);
         labelcolor(primary ? kAccentText : FL_FOREGROUND_COLOR);
         redraw();
+    }
+    void draw() override {
+        fl_rectf(x(), y(), w(), h(), parent()->color());  // the smooth corners need a clean background
+        Fl_Button::draw();
     }
     int wanted_width() const {
         int width = 0, height = 0;
@@ -190,6 +208,7 @@ public:
         });
     }
     void draw() override {
+        fl_rectf(x(), y(), w(), h(), parent()->color());
         draw_rounded(x(), y(), w(), h(), kButton, Fl::focus() == this ? kAccent : kBorder);
         fl_font(textfont(), textsize());
         fl_color(FL_FOREGROUND_COLOR);
@@ -500,18 +519,18 @@ private:
         const bool selected = buffer()->selected() != 0;
         auto state = [](bool enabled) { return enabled ? 0 : FL_MENU_INACTIVE; };
         const Fl_Menu_Item items[] = {
-            {"Undo", 0, nullptr, nullptr, state(buffer()->can_undo()), 0, 0, kTextSize, 0},
-            {"Redo", 0, nullptr, nullptr, state(buffer()->can_redo()) | FL_MENU_DIVIDER, 0, 0, kTextSize, 0},
             {"Cut", 0, nullptr, nullptr, state(selected), 0, 0, kTextSize, 0},
             {"Copy", 0, nullptr, nullptr, state(selected), 0, 0, kTextSize, 0},
             {"Paste", 0, nullptr, nullptr, FL_MENU_DIVIDER, 0, 0, kTextSize, 0},
             {"Select all", 0, nullptr, nullptr, state(buffer()->length() > 0), 0, 0, kTextSize, 0},
             {nullptr, 0, nullptr, nullptr, 0, 0, 0, 0, 0},
         };
-        static const Key_Func actions[] = {kf_undo, kf_redo, kf_cut, kf_copy, kf_paste, kf_select_all};
+        static const Key_Func actions[] = {kf_cut, kf_copy, kf_paste, kf_select_all};
         if (const Fl_Menu_Item *item = items->popup(Fl::event_x(), Fl::event_y())) actions[item - items](0, this);
     }
 };
+
+constexpr int kMinWidth = 620;  // all toolbar buttons fit
 
 Fl_Flex *make_row(Fl_Flex *parent, int height) {
     auto *row = new Fl_Flex(Fl_Flex::HORIZONTAL);
@@ -537,7 +556,7 @@ Fl_Box *add_text(int size, Fl_Align align) {
 }  // namespace
 
 EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
-    : Fl_Double_Window(std::max(settings.window_width, 480), std::max(settings.window_height, 320), "NotePass"),
+    : Fl_Double_Window(std::max(settings.window_width, kMinWidth), std::max(settings.window_height, 320), "NotePass"),
       settings_(settings) {
     layout_ = new Fl_Flex(0, 0, w(), h(), Fl_Flex::VERTICAL);
 
@@ -545,9 +564,11 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     toolbar_->margin(6, 6, 6, 6);
     toolbar_->gap(6);
     save_ = add_button(toolbar_, "Save", [this] { on_save(); });
+    toolbar_->fixed(save_, 2 * static_cast<Button *>(save_)->wanted_width());
     undo_ = add_button(toolbar_, "Undo", [this] { Fl_Text_Editor::kf_undo(0, editor_); });
     redo_ = add_button(toolbar_, "Redo", [this] { Fl_Text_Editor::kf_redo(0, editor_); });
     new Fl_Box(0, 0, 0, 0);
+    pin_ = add_button(toolbar_, "Always on top", [this] { on_pin(); });
     add_button(toolbar_, "Password…", [this] { on_password(); });
     add_button(toolbar_, "Settings…", [this] { on_settings(); });
     toolbar_->end();
@@ -585,7 +606,7 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     layout_->end();
     end();
     resizable(layout_);
-    size_range(480, 320);
+    size_range(kMinWidth, 320);
 
     // FLTK keeps the text as a C string: a zero byte would end the note there.
     std::string clean = text;
@@ -612,6 +633,7 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     centre(this);
     show();
     match_title_bar(this);
+    keep_on_top(settings.on_top);
     editor_->take_focus();
 }
 
@@ -687,6 +709,32 @@ void EditorWindow::apply(const Settings &settings) {
     editor_->textsize(settings.font_size);
     editor_->wrap_mode(settings.word_wrap ? Fl_Text_Display::WRAP_AT_BOUNDS : Fl_Text_Display::WRAP_NONE, 0);
     editor_->redraw();
+    keep_on_top(settings.on_top);
+}
+
+void EditorWindow::keep_on_top(bool on) {
+    if (!shown() || on == on_top_) return;
+    on_top_ = on;
+    static_cast<Button *>(pin_)->set_primary(on);
+#if defined(_WIN32)
+    SetWindowPos(fl_xid(this), on ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+#elif defined(__APPLE__)
+    const long level = on ? 3 : 0;  // NSFloatingWindowLevel, NSNormalWindowLevel
+    reinterpret_cast<void (*)(void *, SEL, long)>(objc_msgSend)(reinterpret_cast<void *>(fl_xid(this)),
+                                                                sel_registerName("setLevel:"), level);
+#else
+    XEvent event{};
+    event.xclient.type = ClientMessage;
+    event.xclient.window = fl_xid(this);
+    event.xclient.message_type = XInternAtom(fl_display, "_NET_WM_STATE", False);
+    event.xclient.format = 32;
+    event.xclient.data.l[0] = on;
+    event.xclient.data.l[1] = static_cast<long>(XInternAtom(fl_display, "_NET_WM_STATE_ABOVE", False));
+    event.xclient.data.l[3] = 1;  // sent by an application
+    XSendEvent(fl_display, DefaultRootWindow(fl_display), False, SubstructureRedirectMask | SubstructureNotifyMask,
+               &event);
+#endif
 }
 
 void EditorWindow::store_size(Settings &settings) const {
@@ -733,9 +781,6 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
     for (const auto &style : kStyles) names.push_back(style.name);
     column.row("Color", new Choice(names, settings.color, on_change), 150);
     column.widget(new CheckBox("Wrap long lines", settings.word_wrap, on_change), 24);
-    auto *updates = new CheckBox("Check for updates when unlocked", settings.check_updates, on_change);
-    column.widget(updates, 24);
-    if (!updates_supported) updates->deactivate();
 
     column.line();
     column.text("Keyboard shortcuts", kTextSize, true);
@@ -760,8 +805,6 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
 
     column.line();
     column.text("NotePass " + version, kTextSize, true);
-    column.y += 2;
-    column.text("Argon2id + XChaCha20-Poly1305. Notes and settings are stored encrypted inside this program file.", kSmallText);
     column.y += 2;
     column.text("Built with C++ and FLTK by Javad Mazyar", kSmallText);
     column.y += 6;

@@ -43,7 +43,7 @@ bool download(const Release &release, std::vector<std::uint8_t> &program, std::s
 bool is_newer(const std::string &candidate, const std::string &current);
 // The tag in an address like https://github.com/owner/name/releases/tag/v1.2.3
 std::optional<std::string> tag_from_url(const std::string &url);
-std::optional<std::string> checksum_for(const std::string &sums, const std::string &file);
+std::optional<std::string> checksum_for(std::string sums, const std::string &file);
 bool looks_like_program(const std::vector<std::uint8_t> &bytes);
 
 }  // namespace np::update

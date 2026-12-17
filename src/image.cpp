@@ -9,7 +9,6 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
 #include <system_error>
 #include <thread>
 
@@ -211,24 +210,25 @@ std::vector<std::uint8_t> join_image(const std::vector<std::uint8_t> &stub,
 }
 
 bool read_whole_file(const fs::path &path, std::vector<std::uint8_t> &out, std::string *error) {
-    std::ifstream in(path, std::ios::binary);
-    if (!in) {
+#if defined(_WIN32)
+    std::FILE *file = _wfopen(path.c_str(), L"rb");
+#else
+    std::FILE *file = std::fopen(path.c_str(), "rb");
+#endif
+    if (!file) {
         if (error) *error = "Cannot open " + path_utf8(path) + ".";
         return false;
     }
-    in.seekg(0, std::ios::end);
-    std::streamoff size = in.tellg();
-    if (size < 0) {
-        if (error) *error = "Cannot read " + path_utf8(path) + ".";
-        return false;
+    std::error_code ec;
+    const auto size = fs::file_size(path, ec);
+    bool ok = !ec;
+    if (ok) {
+        out.resize(static_cast<std::size_t>(size));
+        ok = std::fread(out.data(), 1, out.size(), file) == out.size();
     }
-    in.seekg(0, std::ios::beg);
-    out.resize(static_cast<std::size_t>(size));
-    if (size > 0 && !in.read(reinterpret_cast<char *>(out.data()), size)) {
-        if (error) *error = "Cannot read " + path_utf8(path) + ".";
-        return false;
-    }
-    return true;
+    std::fclose(file);
+    if (!ok && error) *error = "Cannot read " + path_utf8(path) + ".";
+    return ok;
 }
 
 fs::path moved_aside_path(const fs::path &exe) {

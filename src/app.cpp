@@ -214,7 +214,6 @@ void App::unlock(std::string password) {
             }
             // The note in the program file has just proved to be readable.
             remove_leftovers(exe_);
-            if (settings_.check_updates && update::enabled()) check_update(true);
         });
     secure_wipe(password);
 }
@@ -230,6 +229,10 @@ void App::open_editor(Document &doc) {
     editor_->on_close = [this] { close(); };
     editor_->on_update = [this] { install_update(); };
     editor_->on_whats_new = [this] { open_url(release_->page_url); };
+    editor_->on_pin = [this] {
+        settings_.on_top = !settings_.on_top;
+        change_settings();
+    };
     editor_->on_font_size = [this](int size) {
         settings_.font_size = size;
         change_settings();
@@ -308,7 +311,7 @@ void App::change_settings() {
 void App::show_settings() {
     settings_window_ = std::make_unique<ui::SettingsWindow>(settings_, update::current_version(), update::enabled());
     settings_window_->on_change = [this] { change_settings(); };
-    settings_window_->on_check_update = [this] { check_update(false); };
+    settings_window_->on_check_update = [this] { check_update(); };
 }
 
 void App::show_change_password() {
@@ -362,9 +365,9 @@ void App::change_password(std::vector<std::string> passwords) {
 
 // ── Updates ──────────────────────────────────────────────────────────────
 
-void App::check_update(bool quiet) {
-    const auto report = [this, quiet](const std::string &text) {
-        if (!quiet && settings_window_) settings_window_->set_update_status(text);
+void App::check_update() {
+    const auto report = [this](const std::string &text) {
+        if (settings_window_) settings_window_->set_update_status(text);
     };
     if (checking_update_) return;
     checking_update_ = true;

@@ -39,7 +39,7 @@ struct Settings {
     bool word_wrap = true;
     int theme = 0;  // 0 = follow system, 1 = light, 2 = dark
     int color = 0;  // colour style; see kStyles in ui.cpp
-    bool check_updates = true;
+    bool on_top = false;  // keep the window above all others
 
     bool operator==(const Settings &) const = default;
 };

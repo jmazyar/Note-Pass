@@ -20,7 +20,6 @@
 #  include <cstdlib>
 #  include <cstring>
 #  include <fcntl.h>
-#  include <fstream>
 #  include <spawn.h>
 #  include <sys/socket.h>
 #  include <sys/stat.h>
@@ -274,14 +273,16 @@ bool process_alive(std::uint64_t pid) {
     if (::kill(static_cast<pid_t>(pid), 0) != 0 && errno == ESRCH) return false;
 #if defined(__APPLE__)
     return true;
-#endif
+#else
     // An exited process whose parent has not collected it yet is a zombie.
-    std::ifstream stat("/proc/" + std::to_string(pid) + "/stat");
-    std::string line;
-    if (!std::getline(stat, line)) return false;
-    auto close = line.rfind(')');
-    if (close != std::string::npos && close + 2 < line.size() && line[close + 2] == 'Z') return false;
-    return true;
+    std::FILE *stat = std::fopen(("/proc/" + std::to_string(pid) + "/stat").c_str(), "r");
+    if (!stat) return false;
+    char line[256] = "";
+    const bool read = std::fgets(line, sizeof line, stat) != nullptr;
+    std::fclose(stat);
+    const char *close = std::strrchr(line, ')');
+    return read && !(close && close[1] == ' ' && close[2] == 'Z');
+#endif
 }
 
 }  // namespace

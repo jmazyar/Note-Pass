@@ -51,7 +51,7 @@ private:
     void show_change_password();
     void change_password(std::vector<std::string> passwords);
 
-    void check_update(bool quiet);
+    void check_update();
     void install_update();
 
     std::filesystem::path exe_;

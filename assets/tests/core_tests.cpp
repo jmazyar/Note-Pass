@@ -69,7 +69,7 @@ static void test_document_roundtrip() {
     d.settings.word_wrap = false;
     d.settings.theme = 2;
     d.settings.color = 3;
-    d.settings.check_updates = false;
+    d.settings.on_top = true;
     d.unknown["future.key"] = "kept";
 
     SecretBytes enc = encode_document(d);
@@ -83,7 +83,7 @@ static void test_document_roundtrip() {
     CHECK(!back.settings.word_wrap);
     CHECK(back.settings.theme == 2);
     CHECK(back.settings.color == 3);
-    CHECK(!back.settings.check_updates);
+    CHECK(back.settings.on_top);
     CHECK(back.unknown["future.key"] == "kept");
 
     // Empty note encodes and decodes too.

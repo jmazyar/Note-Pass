@@ -18,11 +18,11 @@
 </p>
 
 <p align="center">
-  <a href="#download"><img src="docs/download-button.svg" height="44" alt="Download the latest version"></a>
+  <a href="#download"><img src="assets/download-button.svg" height="44" alt="Download the latest version"></a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/editor.png" width="720" alt="NotePass editor">
+  <img src="assets/screenshots/editor.png" width="720" alt="NotePass editor">
 </p>
 
 ## Contents
@@ -46,17 +46,17 @@
 - **One file, nothing else.** No installer, no settings folder, no registry entries, no temporary files left behind. Copy the file to a USB stick and take it with you.
 - **Strong encryption.** Argon2id (256 MiB, 3 passes) turns your password into a key. XChaCha20-Poly1305 encrypts and authenticates everything: the note *and* the settings.
 - **Safe saving.** Every save writes a complete new copy of the program, checks it, and then swaps it in with an atomic rename. If the power fails halfway, the old file is still intact.
-- **Self-update.** NotePass checks GitHub for a new version, verifies the download's checksum, and moves your encrypted note into the new version.
-- **Small and fast.** Written in C++20 with [FLTK](https://www.fltk.org). The program is only one to two megabytes and starts at once.
-- Light and dark themes, seven color styles, adjustable font size, word wrap, undo and redo, unsaved-changes warning.
+- **Self-update.** With one click, NotePass looks for a new version on GitHub, verifies the download's checksum, and moves your encrypted note into the new version.
+- **Small and fast.** Written in C++20 with [FLTK](https://www.fltk.org). The program is only about 1 MB and starts at once.
+- Light and dark themes, seven color styles, adjustable font size, word wrap, always on top, undo and redo, unsaved-changes warning.
 
 ## Screenshots
 
 | First start | Settings |
 |---|---|
-| <img src="docs/screenshots/setup.png" width="420" alt="Choose a password"> | <img src="docs/screenshots/settings.png" width="420" alt="Settings"> |
+| <img src="assets/screenshots/setup.png" width="420" alt="Choose a password"> | <img src="assets/screenshots/settings.png" width="420" alt="Settings"> |
 | **Editor** | **Dark theme** |
-| <img src="docs/screenshots/editor.png" width="420" alt="Editor"> | <img src="docs/screenshots/dark.png" width="420" alt="Editor, dark theme"> |
+| <img src="assets/screenshots/editor.png" width="420" alt="Editor"> | <img src="assets/screenshots/dark.png" width="420" alt="Editor, dark theme"> |
 
 ## Download
 
@@ -110,7 +110,7 @@ On macOS, use Cmd instead of Ctrl. The shortcuts are also listed in *Settings*.
 | Integrity | The whole header (format version, Argon2 settings, salt, nonce) is authenticated. Any changed byte is detected, and NotePass refuses to show modified data. |
 | Size hiding | The note is padded to a multiple of 4 KiB before encryption |
 | Randomness | The operating system (`BCryptGenRandom` on Windows, `arc4random_buf` on macOS, `getrandom` on Linux) |
-| Library | [Monocypher](https://monocypher.org) 4.0.3, audited, vendored in `third_party/` |
+| Library | [Monocypher](https://monocypher.org) 4.0.3, audited, vendored in `assets/third_party/` |
 | In memory | The password is never written to disk. While the note is unlocked, the derived key and the note are in memory; NotePass erases the key when you quit. Text boxes and the operating system can keep copies of the password and the note in memory that NotePass cannot erase, and the system may write memory to its swap or hibernation file. |
 | Updates | Downloaded from GitHub over HTTPS and checked against the release's SHA-256 checksums (see [Updates](#updates)) |
 
@@ -146,7 +146,7 @@ The full format is documented in [`src/vault.h`](src/vault.h) and [`src/image.h`
 
 ## Updates
 
-When you unlock NotePass, it asks GitHub whether a newer release exists (you can turn this off in *Settings*). If there is one, a banner offers **Update now**:
+*Settings → Check for updates* asks GitHub whether a newer release exists. NotePass never does this on its own. If there is one, close the settings, and a banner offers **Update now**:
 
 1. The new program for your platform and `SHA256SUMS.txt` are downloaded with the system's `curl` (built into Windows 10/11 and macOS, and installed on almost every Linux).
 2. The program is checked against the published SHA-256 checksum. If it does not match, it is discarded and nothing changes.
@@ -155,17 +155,17 @@ When you unlock NotePass, it asks GitHub whether a newer release exists (you can
 
 The checksum catches broken or incomplete downloads. It comes from the same GitHub release as the program, so updates are as trustworthy as this repository.
 
-Nothing is sent to GitHub except the request for the latest release. Development builds (version 0.0.0) never update.
+NotePass goes online only when you check for or install an update, and sends nothing except these requests to GitHub. Development builds (version 0.0.0) never update.
 
 ## Frequently asked questions
 
 **Can I recover a forgotten password?** No. Nobody can, which is the point.
 
-**Where are my settings stored?** Inside the same encrypted payload as the note: window size, font size, theme, color, word wrap, and the update setting. They load after you unlock.
+**Where are my settings stored?** Inside the same encrypted payload as the note: window size, font size, theme, color, word wrap, and always on top. They load after you unlock.
 
 **Can I open the same file twice?** No. A second window of the same file would overwrite the first one's saves, so NotePass refuses to open it twice. Different copies (for example `Work.exe` and `Home.exe`) can be open at the same time.
 
-**Why does saving take a moment on a slow USB stick?** Each save writes the whole program file (one to two megabytes plus your note) and waits until it is really on the disk.
+**Why does saving take a moment on a slow USB stick?** Each save writes the whole program file (about 1 MB plus your note) and waits until it is really on the disk.
 
 **Which Windows version do I need?** The 64-bit file runs on almost every PC from the last 15 years. Use the 32-bit file only on a 32-bit Windows. (Settings → System → About shows "System type".)
 
@@ -210,8 +210,7 @@ src/program_size.*  where the program ends and stored data begins (PE, ELF, Mach
 src/updater.*       GitHub release check, download, checksum check
 src/platform.*      Windows/macOS/Linux specifics (processes, single instance, paths)
 src/sha256.*        SHA-256 for update verification
-tests/              unit tests (run with ctest)
-third_party/        Monocypher (vendored)
+assets/             icons, screenshots, unit tests (run with ctest), Monocypher
 .github/            Build/Release workflow and its scripts
 ```
 

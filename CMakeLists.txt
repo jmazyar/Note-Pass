@@ -36,9 +36,15 @@ else()
     endif()
 endif()
 
+# Optimise the program as a whole, FLTK included. (MinGW, used only for testing,
+# cannot do this for a static program.)
+if(NOT MINGW)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+endif()
+
 # ── Monocypher (vendored) ──────────────────────────────────────────────────
-add_library(monocypher STATIC third_party/monocypher/monocypher.c)
-target_include_directories(monocypher PUBLIC third_party/monocypher)
+add_library(monocypher STATIC assets/third_party/monocypher/monocypher.c)
+target_include_directories(monocypher PUBLIC assets/third_party/monocypher)
 # Speed matters here: it makes every password guess of an attacker cost as much
 # as possible for the time that unlocking takes.
 target_compile_options(monocypher PRIVATE $<IF:$<C_COMPILER_ID:MSVC>,$<$<CONFIG:Release>:/O2>,-O3>)
@@ -93,7 +99,7 @@ foreach(unused fltk_images fltk_jpeg fltk_png fltk_z)
     endif()
 endforeach()
 
-# Two small corrections to the FLTK source. Stops if the text to replace is not
+# Small corrections to the FLTK source. Stops if the text to replace is not
 # there any more, for example after an FLTK update.
 function(patch_fltk file old new)
     file(READ "${fltk_SOURCE_DIR}/${file}" code)
@@ -108,6 +114,14 @@ function(patch_fltk file old new)
     endif()
 endfunction()
 
+# Up and Down put the cursor in the wrong place in lines with a tab.
+patch_fltk(src/Fl_Text_Display.cxx
+    "double xAbs = (mode==GET_WIDTH) ? startX : startX+mHorizOffset-text_area.x;"
+    "double xAbs = startX - X;")
+# The cursor is drawn as two lines, with a gap between them at 150 % scaling.
+patch_fltk(src/Fl_Text_Display.cxx
+    "    nSegs = 2;\n  }\n  fl_color( mCursor_color );\n"
+    "  }\n  fl_color( mCursor_color );\n  if (mCursorStyle == SIMPLE_CURSOR) fl_rectf(X, Y, 2, fontHeight);\n")
 if(WIN32)
     # FLTK brings its own rint() and copysign() for old compilers. The C runtime
     # has both, and on ARM64 the linker refuses the second rint().
@@ -135,7 +149,7 @@ endif()
 # ── Tests ──────────────────────────────────────────────────────────────────
 if(NOTEPASS_BUILD_TESTS)
     enable_testing()
-    add_executable(core_tests tests/core_tests.cpp)
+    add_executable(core_tests assets/tests/core_tests.cpp)
     target_link_libraries(core_tests PRIVATE notepass_core)
     add_test(NAME core_tests COMMAND core_tests)
 endif()
