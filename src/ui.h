@@ -86,6 +86,7 @@ public:
 
 private:
     void refresh();
+    static void refresh_later(void *self);
     void zoom(int size);
     void keep_on_top(bool on);
     void fit_toolbar(int width);

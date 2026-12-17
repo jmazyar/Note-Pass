@@ -624,6 +624,7 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
 }
 
 EditorWindow::~EditorWindow() {
+    Fl::remove_timeout(refresh_later, this);
     editor_->buffer(nullptr);  // the buffer is destroyed before the widgets
 }
 
@@ -646,7 +647,11 @@ void EditorWindow::text_changed(int pos, int inserted, int deleted, const char *
     }
     modified_ = true;
     refresh();
+    // FLTK updates its undo and redo lists only after reporting the change.
+    if (!Fl::has_timeout(refresh_later, this)) Fl::add_timeout(0, refresh_later, this);
 }
+
+void EditorWindow::refresh_later(void *self) { static_cast<EditorWindow *>(self)->refresh(); }
 
 void EditorWindow::set_modified(bool modified) {
     modified_ = modified;

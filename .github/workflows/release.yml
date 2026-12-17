@@ -36,6 +36,10 @@ on:
       macos-universal:
         type: boolean
         default: true
+      checks:
+        description: "Interface checks and screenshots (Linux x64; window pictures on Windows x64 and macOS)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -122,10 +126,12 @@ jobs:
 
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
+        env:
+          CHECK_TOOLS: ${{ inputs.checks && matrix.name == 'linux-x64' && 'xvfb openbox xdotool wmctrl imagemagick x11-utils fonts-dejavu-core' || '' }}
         run: |
           sudo apt-get update
           sudo apt-get install -y libx11-dev libxext-dev libxfixes-dev libxcursor-dev \
-            libxinerama-dev libxrender-dev libxft-dev libpango1.0-dev libcairo2-dev
+            libxinerama-dev libxrender-dev libxft-dev libpango1.0-dev libcairo2-dev $CHECK_TOOLS
 
       - name: Configure
         shell: bash
@@ -217,6 +223,51 @@ jobs:
         if: matrix.test
         shell: bash
         run: python3 .github/scripts/stored-data-check.py "$program" "$RUNNER_TEMP/stored-data-check"
+
+      # ── Optional: the "checks" tick box ─────────────────────────────────
+      - name: Interface checks and screenshots (Linux)
+        if: inputs.checks && matrix.name == 'linux-x64'
+        run: |
+          M=assets/third_party/monocypher
+          gcc -O2 -c $M/monocypher.c -o "$RUNNER_TEMP/monocypher.o"
+          g++ -std=c++20 -O2 -Isrc -I$M .github/scripts/notefile.cpp \
+            src/crypto.cpp src/vault.cpp src/image.cpp src/program_size.cpp \
+            "$RUNNER_TEMP/monocypher.o" -o "$RUNNER_TEMP/notefile"
+          .github/scripts/interface-check.sh build/notepass "$RUNNER_TEMP/notefile" screenshots
+
+      - name: Picture of the first window (Windows)
+        if: inputs.checks && matrix.name == 'windows-x64'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force screenshots | Out-Null
+          Copy-Item build\Release\notepass.exe "$env:RUNNER_TEMP\NotePass.exe"
+          $app = Start-Process "$env:RUNNER_TEMP\NotePass.exe" -PassThru
+          Start-Sleep -Seconds 6
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+          $image.Save("screenshots\windows.png")
+          Stop-Process -Id $app.Id
+
+      - name: Picture of the first window (macOS)
+        if: inputs.checks && runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          mkdir -p screenshots
+          cp build/notepass "$RUNNER_TEMP/NotePass"
+          "$RUNNER_TEMP/NotePass" & app=$!
+          sleep 6
+          screencapture -x screenshots/macos.png
+          kill $app
+
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.checks
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: screenshots/
+          if-no-files-found: ignore
 
       - name: Show linked libraries (Windows)
         if: runner.os == 'Windows'

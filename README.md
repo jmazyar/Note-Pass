@@ -174,6 +174,8 @@ The Windows and macOS downloads are built by the Build/Release workflow on GitHu
 2. Enter a tag such as `v1.0.0`, keep **Publish release**, and choose the platforms.
 3. The workflow builds every platform, runs the tests, checks each finished program with stored and damaged data, writes `SHA256SUMS.txt`, creates the tag, and publishes the release with a downloads table and checksums.
 
+Tick **checks** to also use the Linux program on a virtual screen (typing, saving, undo, settings, password change, damaged files) and to take screenshots. The README screenshot is `screenshot.png` in the `screenshots-linux-x64` artifact.
+
 A tag containing `-` (for example `v1.1.0-beta.1`) becomes a pre-release, and installed copies do not update to it. **Build only** produces the files as workflow artifacts without publishing. With an empty tag you get a development build.
 
 ## Project layout
