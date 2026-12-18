@@ -27,8 +27,15 @@ if(MSVC)
     add_compile_options(/utf-8 $<$<CONFIG:Release>:/O1> $<$<CONFIG:Release>:/Gw>)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
     add_link_options($<$<CONFIG:Release>:/OPT:REF> $<$<CONFIG:Release>:/OPT:ICF>)
+    # No run-time type information: neither the app nor FLTK asks for a type at
+    # run time (typeid, dynamic_cast). Saves about 3 %; exceptions still work.
+    string(REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/GR->)
+    add_compile_definitions(_HAS_STATIC_RTTI=0)
 else()
     add_compile_options($<$<CONFIG:Release>:-Os> -ffunction-sections -fdata-sections)
+    # No run-time type information, as for MSVC above.
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
     if(APPLE)
         add_link_options(-Wl,-dead_strip $<$<CONFIG:Release>:-Wl,-x>)
     else()
