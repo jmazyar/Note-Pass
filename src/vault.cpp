@@ -45,6 +45,7 @@ constexpr const char *kKeyText = "text";
 constexpr const char *kKeyWidth = "window.width";
 constexpr const char *kKeyHeight = "window.height";
 constexpr const char *kKeyFontSize = "font.size";
+constexpr const char *kKeyFont = "font.face";
 constexpr const char *kKeyWrap = "editor.wrap";
 constexpr const char *kKeyTheme = "theme";
 constexpr const char *kKeyColor = "color";
@@ -65,6 +66,7 @@ SecretBytes encode_document(const Document &doc) {
     std::string width = std::to_string(doc.settings.window_width);
     std::string height = std::to_string(doc.settings.window_height);
     std::string font = std::to_string(doc.settings.font_size);
+    std::string face = std::to_string(doc.settings.font);
     std::string wrap = doc.settings.word_wrap ? "1" : "0";
     std::string theme = std::to_string(doc.settings.theme);
     std::string color = std::to_string(doc.settings.color);
@@ -72,6 +74,7 @@ SecretBytes encode_document(const Document &doc) {
     entries.emplace_back(kKeyWidth, &width);
     entries.emplace_back(kKeyHeight, &height);
     entries.emplace_back(kKeyFontSize, &font);
+    entries.emplace_back(kKeyFont, &face);
     entries.emplace_back(kKeyWrap, &wrap);
     entries.emplace_back(kKeyTheme, &theme);
     entries.emplace_back(kKeyColor, &color);
@@ -141,6 +144,8 @@ bool decode_document(const std::uint8_t *data, std::size_t size, Document &out) 
             set_int(doc.settings.window_height, 240, 10000);
         } else if (key == kKeyFontSize) {
             set_int(doc.settings.font_size, 8, 48);
+        } else if (key == kKeyFont) {
+            set_int(doc.settings.font, 0, 15);
         } else if (key == kKeyWrap) {
             doc.settings.word_wrap = value != "0";
         } else if (key == kKeyTheme) {

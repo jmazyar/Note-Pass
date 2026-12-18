@@ -33,22 +33,35 @@ namespace {
 // Palette entries used by all widgets. Changing an entry recolours them.
 constexpr Fl_Color kAccent = FL_FREE_COLOR, kAccentText = FL_FREE_COLOR + 1, kBorder = FL_FREE_COLOR + 2,
                    kDim = FL_FREE_COLOR + 3, kButton = FL_FREE_COLOR + 4, kPressed = FL_FREE_COLOR + 5,
-                   kError = FL_FREE_COLOR + 6, kSelection = FL_FREE_COLOR + 7;
+                   kError = FL_FREE_COLOR + 6, kSelection = FL_FREE_COLOR + 7, kLine = FL_FREE_COLOR + 8;
 
-// Accent and window colour for the light and for the dark theme.
+// Accent colour for the light and for the dark theme. A colour style also
+// tints the buttons and the line above the status bar; the windows stay grey.
 struct Style {
     const char *name;
-    unsigned accent, window, dark_accent, dark_window;
+    unsigned accent, dark_accent;
 };
 constexpr Style kStyles[kColorStyles] = {
-    {"Default", 0x005FB8, 0xF0F0F0, 0x60CDFF, 0x2C2C2C},
-    {"Blue", 0x0060B8, 0xE7F1FE, 0x6FC3FF, 0x252D36},
-    {"Teal", 0x006F7A, 0xE2F4F7, 0x6ED1DC, 0x202F31},
-    {"Green", 0x007628, 0xE8F4E9, 0x76D986, 0x262F26},
-    {"Orange", 0xA63700, 0xFCEDE5, 0xFF9B55, 0x352923},
-    {"Pink", 0xB00065, 0xFCEBF0, 0xFF7EC3, 0x35282C},
-    {"Purple", 0x6C3EBF, 0xF1EEFD, 0xC8A2FF, 0x2D2A35},
+    {"Default", 0x005FB8, 0x60CDFF}, {"Blue", 0x0060B8, 0x6FC3FF},   {"Teal", 0x006F7A, 0x6ED1DC},
+    {"Green", 0x007628, 0x76D986},   {"Orange", 0xA63700, 0xFF9B55}, {"Pink", 0xB00065, 0xFF7EC3},
+    {"Purple", 0x6C3EBF, 0xC8A2FF},
 };
+
+// Fonts for the note, all installed with the system. The first is the default.
+struct NoteFont {
+    const char *label, *name;  // name: as FLTK expects it on this system
+};
+constexpr NoteFont kFonts[] = {
+#if defined(_WIN32)
+    {"Arial", " Arial"},       {"Segoe UI", " Segoe UI"},   {"Verdana", " Verdana"},
+    {"Tahoma", " Tahoma"},     {"Consolas", " Consolas"},   {"Lucida Console", " Lucida Console"},
+#elif defined(__APPLE__)
+    {"Helvetica", "Helvetica"}, {"Verdana", "Verdana"}, {"Menlo", "Menlo-Regular"}, {"Monaco", "Monaco"},
+#else
+    {"Sans", "Sans"}, {"Serif", "Serif"}, {"Monospace", "Monospace"},
+#endif
+};
+constexpr int kFontCount = sizeof kFonts / sizeof *kFonts;
 
 bool g_dark = false;
 
@@ -345,6 +358,7 @@ void init() {
     // (fltk.org/fltk.prefs in the user's settings folder). NotePass leaves no traces.
     Fl_Preferences::file_access(Fl_Preferences::NONE);
     Fl::lock();  // enables post() from other threads
+    for (int i = 0; i < kFontCount; ++i) Fl::set_font(FL_FREE_FONT + i, kFonts[i].name);
     Fl::set_boxtype(FL_UP_BOX, draw_button_box, 2, 2, 4, 4);
     Fl::set_boxtype(FL_DOWN_BOX, FL_UP_BOX);
     Fl::set_boxtype(kFieldBox, draw_field_box, 8, 0, 16, 2);
@@ -367,8 +381,8 @@ void init() {
 void apply_style(const Settings &settings) {
     g_dark = settings.theme == 2 || (settings.theme == 0 && system_prefers_dark());
     const Style &style = kStyles[std::clamp(settings.color, 0, kColorStyles - 1)];
-    const unsigned window = g_dark ? style.dark_window : style.window;
-    Fl::background(static_cast<uchar>(window >> 16), static_cast<uchar>(window >> 8), static_cast<uchar>(window));
+    const uchar grey = g_dark ? 0x2C : 0xF0;
+    Fl::background(grey, grey, grey);
     auto set = [](Fl_Color index, unsigned light, unsigned dark) {
         Fl::set_color(index, rgb(g_dark ? dark : light));
     };
@@ -380,6 +394,11 @@ void apply_style(const Settings &settings) {
     set(kButton, 0xFFFFFF, 0x3C3C3C);
     set(kError, 0xC42B1C, 0xFF8A80);
     Fl::set_color(kBorder, fl_color_average(FL_FOREGROUND_COLOR, FL_BACKGROUND_COLOR, 0.18f));
+    Fl::set_color(kLine, Fl::get_color(kBorder));
+    if (settings.color > 0) {
+        Fl::set_color(kButton, fl_color_average(kAccent, kButton, g_dark ? 0.2f : 0.1f));
+        Fl::set_color(kLine, fl_color_average(kAccent, FL_BACKGROUND_COLOR, 0.7f));
+    }
     Fl::set_color(kPressed, fl_color_average(FL_FOREGROUND_COLOR, kButton, 0.15f));
     Fl::set_color(kSelection, fl_color_average(kAccent, FL_BACKGROUND2_COLOR, 0.35f));
     for (Fl_Window *w = Fl::first_window(); w; w = Fl::next_window(w)) match_title_bar(w);
@@ -503,7 +522,6 @@ public:
         selection_color(kSelection);
         cursor_color(FL_FOREGROUND_COLOR);
         cursor_style(SIMPLE_CURSOR);
-        textfont(FL_HELVETICA);
         add_key_binding('y', FL_COMMAND, kf_redo);  // besides Ctrl+Shift+Z
     }
     bool busy = false;
@@ -586,6 +604,9 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     editor_ = editor;
     paper->end();
 
+    auto *line = new Fl_Box(FL_FLAT_BOX, 0, 0, 0, 0, nullptr);  // above the status bar
+    line->color(kLine);
+    layout_->fixed(line, 2);
     auto *status_bar = make_row(layout_, 24);
     status_bar->margin(10, 0, 10, 0);
     status_ = add_text(kSmallText, FL_ALIGN_LEFT);
@@ -693,6 +714,7 @@ void EditorWindow::refresh() {
 
 void EditorWindow::apply(const Settings &settings) {
     settings_ = settings;
+    editor_->textfont(FL_FREE_FONT + std::clamp(settings.font, 0, kFontCount - 1));
     editor_->textsize(settings.font_size);
     editor_->wrap_mode(settings.word_wrap ? Fl_Text_Display::WRAP_AT_BOUNDS : Fl_Text_Display::WRAP_NONE, 0);
     editor_->redraw();
@@ -773,6 +795,9 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
     (new Button("+", [change] { change(1); }))->resize(78, 0, 32, kControlHeight);
     size->end();
     column.row("Text size", size, 110);
+    std::vector<const char *> fonts;
+    for (const auto &font : kFonts) fonts.push_back(font.label);
+    column.row("Font", new Choice(fonts, settings.font, on_change), 150);
     column.row("Theme", new Choice({"System", "Light", "Dark"}, settings.theme, on_change), 150);
     std::vector<const char *> names;
     for (const auto &style : kStyles) names.push_back(style.name);

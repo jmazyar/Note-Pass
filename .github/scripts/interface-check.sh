@@ -106,8 +106,8 @@ check_note "Ctrl+0 resets the text size" "[new text] theme=0 font=14"
 EDITOR=$(win); click $(( $(width) - 50 )) 22
 SETTINGS=$(win Settings); shot settings "$SETTINGS"
 check "Settings opens" yes "$([ -n "$SETTINGS" ] && echo yes)"
-click 300 72 "$SETTINGS"; key Down Return; sleep .3       # theme: Light
-click 300 111 "$SETTINGS"; key Down Down Down Return; sleep .3  # color: Green
+click 300 111 "$SETTINGS"; key Down Return; sleep .3       # theme: Light
+click 300 150 "$SETTINGS"; key Down Down Down Return; sleep .3  # color: Green
 shot settings-changed "$SETTINGS"; key Escape; sleep .4; shot light-green "$EDITOR"
 typ ' more'; key ctrl+s
 check_note "Typing goes to the note after Settings" "[new text more] theme=1 font=14"

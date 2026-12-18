@@ -35,7 +35,7 @@ NotePass is a password-protected notepad in a single file, created by Javad Mazy
 - **Safe saving.** Every save writes a complete new copy of the program, checks it, and then swaps it in with an atomic rename. If the power fails halfway, the old file is still intact.
 - **Self-update.** With one click, NotePass looks for a new version on GitHub, verifies the download's checksum, and moves your encrypted note into the new version.
 - **Small and fast.** Written in C++20 with [FLTK](https://www.fltk.org). The program is under 1 MB and starts at once.
-- Light and dark themes, seven color styles, adjustable font size, word wrap, keep on top, undo and redo, unsaved-changes warning.
+- Light and dark themes, seven color styles, a choice of fonts and text size, word wrap, keep on top, undo and redo, unsaved-changes warning.
 
 ## Download
 
@@ -140,7 +140,7 @@ NotePass goes online only when you check for or install an update, and sends not
 
 **Can I recover a forgotten password?** No. Nobody can, which is the point.
 
-**Where are my settings stored?** Inside the same encrypted payload as the note: window size, font size, theme, color, word wrap, and keep on top. They load after you unlock.
+**Where are my settings stored?** Inside the same encrypted payload as the note: window size, font and text size, theme, color, word wrap, and keep on top. They load after you unlock.
 
 **Can I open the same file twice?** No. A second window of the same file would overwrite the first one's saves, so NotePass refuses to open it twice. Different copies (for example `Work.exe` and `Home.exe`) can be open at the same time.
 

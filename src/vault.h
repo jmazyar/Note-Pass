@@ -36,6 +36,7 @@ struct Settings {
     int window_width = 900;
     int window_height = 640;
     int font_size = 14;
+    int font = 0;  // index into the fonts of this system; see kFonts in ui.cpp
     bool word_wrap = true;
     int theme = 0;  // 0 = follow system, 1 = light, 2 = dark
     int color = 0;  // colour style; see kStyles in ui.cpp
