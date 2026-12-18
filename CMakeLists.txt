@@ -128,6 +128,24 @@ patch_fltk(src/Fl_Text_Display.cxx
     "  }\n  fl_color( mCursor_color );\n  if (mCursorStyle == SIMPLE_CURSOR) fl_rectf(X, Y, 2, fontHeight);\n")
 # Leave out the drawings for "@" symbols in labels; the app has none.
 patch_fltk(src/fl_symbols.cxx "  if (beenhere) return;\n  beenhere = 1;\n" "  return;\n")
+# FLTK reads its options from preference files (fltk.org/fltk.prefs) and may
+# write them. Use the built-in defaults instead: no file access, smaller program.
+set(defaults "struct { void get(const char *, int &value, int fallback) { value = fallback; } } opt_prefs;")
+patch_fltk(src/Fl.cxx
+    "Fl_Preferences prefs(Fl_Preferences::CORE_SYSTEM, \"fltk.org\", \"fltk\");\n      Fl_Preferences opt_prefs(prefs, \"options\");"
+    "${defaults}")
+patch_fltk(src/Fl.cxx
+    "Fl_Preferences prefs(Fl_Preferences::CORE_USER, \"fltk.org\", \"fltk\");\n      Fl_Preferences opt_prefs(prefs, \"options\");"
+    "${defaults} // user")
+# FLTK's own message box is needed only for a warning about loading text files,
+# which the app never does.
+patch_fltk(src/Fl_Text_Buffer.cxx
+    "  fl_alert(\"%s\", text->file_encoding_warning_message);"
+    "  (void)text;")
+# The background tile of the "plastic" look: made only if that look is used.
+patch_fltk(src/Fl_get_system_colors.cxx
+    "static Fl_Pixmap        tile(tile_xpm);"
+    "static Fl_Pixmap &tile_image() { static Fl_Pixmap image(tile_xpm); return image; }\n#define tile tile_image()")
 if(WIN32)
     # FLTK brings its own rint() and copysign() for old compilers. The C runtime
     # has both, and on ARM64 the linker refuses the second rint().
@@ -135,6 +153,12 @@ if(WIN32)
         "#  if (defined(_WIN32) || defined(CRAY)) && !defined(__MINGW32__)"
         "#  if defined(CRAY) && !defined(__MINGW32__)")
 elseif(NOT APPLE)
+    # The app pastes only text. Pasting an image would go through a file in /tmp.
+    patch_fltk(src/Fl_x.cxx
+        "    if (Fl::e_clipboard_type == Fl::clipboard_image) {\n      if (bytesread == 0) return 0;"
+        "    if (Fl::e_clipboard_type == Fl::clipboard_image) {\n      return 0;")
+    patch_fltk(src/drivers/X11/Fl_X11_Window_Driver.cxx
+        "    fl_alert(\"Fl_Window::make_current(), but window is not shown().\");\n" "")
     # FLTK places text by the height of the main font. Scripts that come from a
     # taller font (Arabic, Hindi, ...) would end up too low and be cut off, so
     # move them to their real baseline.
