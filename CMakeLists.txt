@@ -34,8 +34,9 @@ if(MSVC)
     add_compile_definitions(_HAS_STATIC_RTTI=0)
 else()
     add_compile_options($<$<CONFIG:Release>:-Os> -ffunction-sections -fdata-sections)
-    # No run-time type information, as for MSVC above.
-    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+    # No run-time type information, as for MSVC above. The macOS .mm files are
+    # Objective-C++ and must match, or their classes ask for missing type data.
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX,OBJCXX>:-fno-rtti>)
     if(APPLE)
         add_link_options(-Wl,-dead_strip $<$<CONFIG:Release>:-Wl,-x>)
     else()
