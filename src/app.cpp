@@ -4,7 +4,6 @@
 
 #include <FL/Fl.H>
 
-#include <ctime>
 #include <new>
 #include <thread>
 
@@ -59,13 +58,6 @@ std::string check_new_password(const std::string &first, const std::string &seco
 
 void wipe(std::vector<std::string> &passwords) {
     for (auto &p : passwords) secure_wipe(p);
-}
-
-std::string time_now() {
-    const std::time_t now = std::time(nullptr);
-    char text[16] = "";
-    if (const std::tm *local = std::localtime(&now)) std::strftime(text, sizeof text, "%H:%M", local);
-    return text;
 }
 
 }  // namespace
@@ -279,7 +271,7 @@ bool App::save(std::string *error_out) {
     if (editor_) {
         editor_->set_busy({});
         if (error.empty()) editor_->set_modified(false);
-        editor_->set_status(error.empty() ? "Saved at " + time_now() : "Not saved: " + error, !error.empty());
+        editor_->set_status(error.empty() ? std::string("Saved") : "Not saved: " + error, !error.empty());
     }
     if (error_out) *error_out = error;
     return error.empty();
@@ -364,7 +356,7 @@ void App::change_password(std::vector<std::string> passwords) {
                 return form_->set_error("The password was not changed: " + save_error);
             }
             form_->hide();
-            editor_->set_status("Password changed at " + time_now());
+            editor_->set_status("Password changed");
         });
     wipe(passwords);
 }
