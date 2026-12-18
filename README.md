@@ -61,7 +61,7 @@ On macOS your note is stored inside the app, so copy the whole `NotePass.app` to
 
 1. **Put the file where you can write to it**, for example in *Documents* or on a USB stick. NotePass saves into its own file, so it cannot live in a read-only place such as *Program Files*.
 2. **Rename it if you like.** `Bank.exe` and `Travel.exe` can be two separate notepads with different passwords.
-3. **Start it and choose a password** (at least 8 characters). There is no way to recover a forgotten password.
+3. **Start it and choose a password** (at least 8 characters). Tick **Show password** to see what you type. There is no way to recover a forgotten password.
 4. **Write, then press Ctrl+S.** The status bar shows when the note was last saved. Closing with unsaved changes asks whether to save.
 5. **Back up the file now and then.** The file *is* your data: copying it copies the encrypted note. Do not save a fresh download over it: that would replace your note with an empty notepad. Use the built-in update instead.
 

@@ -442,7 +442,18 @@ PasswordForm::PasswordForm(Content content)
         column.y += 10;
         fields_.push_back(field);
     }
-    column.y += 2;
+    // Shows what was typed, to help with typing; clicking it leaves the cursor in its field.
+    auto *reveal = new CheckBox("Show password", show_, show_changed_);
+    reveal->clear_visible_focus();
+    show_changed_ = [this] {
+        for (auto *field : fields_) {
+            field->type(show_ ? FL_NORMAL_INPUT : FL_SECRET_INPUT);
+            field->redraw();
+        }
+    };
+    column.y -= 4;
+    column.widget(reveal, 24);
+    column.y += 10;
     auto *button = new Button(content_.button.c_str(), [this] { submit(); }, true);
     button_ = button;
     if (content_.cancel) {

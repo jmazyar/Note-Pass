@@ -62,6 +62,8 @@ private:
     Fl_Box *error_ = nullptr;
     int base_height_ = 0;
     bool busy_ = false;
+    bool show_ = false;  // "Show password" ticked
+    std::function<void()> show_changed_;
 };
 
 class EditorWindow : public Fl_Double_Window {
