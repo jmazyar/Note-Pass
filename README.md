@@ -144,6 +144,8 @@ NotePass goes online only when you check for or install an update, and sends not
 
 **Can I open the same file twice?** No. A second window of the same file would overwrite the first one's saves, so NotePass refuses to open it twice. Different copies (for example `Work.exe` and `Home.exe`) can be open at the same time.
 
+**Does NotePass leave traces on my computer?** NotePass itself writes only its own file. While saving, it briefly creates a temporary file next to itself (on Windows also a hidden `NotePass.previous.exe`), which disappears again. On Linux and macOS, updates are unpacked in a private temporary folder that is removed afterwards. It creates no settings files, no registry entries, and no logs. The operating system keeps its own records of which programs were started (for example Windows Prefetch and Explorer's program history, or the macOS download quarantine list), as it does for every program. Text you copy goes to the system clipboard, and from there into the clipboard history if you have turned it on.
+
 **Why does saving take a moment on a slow USB stick?** Each save writes the whole program file (under 1 MB plus your note) and waits until it is really on the disk.
 
 **Which Windows version do I need?** The 64-bit file runs on almost every PC from the last 15 years. Use the 32-bit file only on a 32-bit Windows. (Settings → System → About shows "System type".)

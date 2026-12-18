@@ -235,32 +235,57 @@ jobs:
             "$RUNNER_TEMP/monocypher.o" -o "$RUNNER_TEMP/notefile"
           .github/scripts/interface-check.sh build/notepass "$RUNNER_TEMP/notefile" screenshots
 
-      - name: Picture of the first window (Windows)
+      # Starts the program, closes it normally and lists what changed outside
+      # its own folder. Expected: nothing written by NotePass itself.
+      - name: First window and traces (Windows)
         if: inputs.checks && matrix.name == 'windows-x64'
         continue-on-error: true
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force screenshots | Out-Null
-          Copy-Item build\Release\notepass.exe "$env:RUNNER_TEMP\NotePass.exe"
-          $app = Start-Process "$env:RUNNER_TEMP\NotePass.exe" -PassThru
+          $dir = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\np"
+          Copy-Item build\Release\notepass.exe "$dir\NotePass.exe"
+          $keys = { Get-ChildItem HKCU:\Software -Recurse -ErrorAction SilentlyContinue | ForEach-Object Name }
+          $before = & $keys
+          $mark = Get-Date
+          Start-Sleep -Seconds 1
+          $app = Start-Process "$dir\NotePass.exe" -PassThru
           Start-Sleep -Seconds 6
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $image = New-Object System.Drawing.Bitmap $area.Width, $area.Height
           [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
           $image.Save("screenshots\windows.png")
-          Stop-Process -Id $app.Id
+          $app.CloseMainWindow() | Out-Null
+          if (-not $app.WaitForExit(15000)) { Stop-Process -Id $app.Id; "NotePass did not close normally" }
+          $files = Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA, $env:ProgramData, $env:TEMP -Recurse -Force -File -ErrorAction SilentlyContinue |
+            Where-Object LastWriteTime -gt $mark | ForEach-Object FullName
+          $newKeys = Compare-Object @($before) @(& $keys) | Where-Object SideIndicator -eq '=>' | ForEach-Object InputObject
+          $report = @("### Traces on Windows", "", "Files in the program folder: $((Get-ChildItem $dir -Force | ForEach-Object Name) -join ', ')", "",
+            "New or changed files in AppData, ProgramData and Temp (other programs on the runner may also write there):", "")
+          $report += if ($files) { $files | ForEach-Object { "- ``$_``" } } else { "- none" }
+          $report += @("", "New registry keys under HKCU\Software:", "")
+          $report += if ($newKeys) { $newKeys | ForEach-Object { "- ``$_``" } } else { "- none" }
+          $report | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
 
-      - name: Picture of the first window (macOS)
+      - name: First window and traces (macOS)
         if: inputs.checks && runner.os == 'macOS'
         continue-on-error: true
         run: |
-          mkdir -p screenshots
-          cp build/notepass "$RUNNER_TEMP/NotePass"
-          "$RUNNER_TEMP/NotePass" & app=$!
+          mkdir -p screenshots "$RUNNER_TEMP/np"
+          ditto NotePass.app "$RUNNER_TEMP/np/NotePass.app"
+          touch "$RUNNER_TEMP/mark"; sleep 1
+          open "$RUNNER_TEMP/np/NotePass.app"
           sleep 6
           screencapture -x screenshots/macos.png
-          kill $app
+          osascript -e 'tell application id "io.github.jmazyar.notepass" to quit' || echo "NotePass did not quit normally"
+          sleep 4
+          {
+            echo "### Traces on macOS"; echo
+            echo "Files in the program folder: $(ls -A "$RUNNER_TEMP/np" | xargs)"; echo
+            echo "New or changed files in ~/Library and the temp folder (other programs on the runner may also write there):"; echo
+            find ~/Library "${TMPDIR:-/tmp}" -newer "$RUNNER_TEMP/mark" -type f 2>/dev/null | sed 's/^/- `/; s/$/`/' | grep . || echo "- none"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always() && inputs.checks

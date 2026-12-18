@@ -65,10 +65,12 @@ bool safe_tag(const std::string &tag) {
 }
 
 std::vector<std::string> curl_args(int max_time) {
-    return {"--fail",         "--silent",   "--show-error", "--location",
-            "--proto",        "=https",     "--proto-redir", "=https",
-            "--max-time",     std::to_string(max_time),
-            "--user-agent",   std::string("NotePass/") + current_version()};
+    // --disable must come first: curl then ignores the user's .curlrc, which
+    // could make it write files (cookies, traces) or change where it connects.
+    return {"--disable",    "--fail",  "--silent",      "--show-error",
+            "--location",   "--proto", "=https",        "--proto-redir", "=https",
+            "--max-time",   std::to_string(max_time),
+            "--user-agent", std::string("NotePass/") + current_version()};
 }
 
 bool curl_get(const std::string &url, int max_time, std::string &body, std::string &error,

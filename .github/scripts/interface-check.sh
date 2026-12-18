@@ -9,6 +9,8 @@ set -u
 PROGRAM=$(realpath "$1") TOOL=$(realpath "$2") OUT=$(realpath -m "$3")
 mkdir -p "$OUT/shots"
 WORK=$(mktemp -d) && cd "$WORK" || exit 1
+HOME_DIR=$WORK/home  # the program's home folder: must stay empty
+mkdir "$HOME_DIR"
 
 export DISPLAY=:99
 Xvfb :99 -screen 0 1280x900x24 >/dev/null 2>&1 &
@@ -28,7 +30,7 @@ size() { xdotool getwindowgeometry --shell "$(win)" | awk -F= '/WIDTH|HEIGHT/{pr
 shot() { import -window "${2:-$(win)}" "$OUT/shots/$1.png" 2>/dev/null; }
 screen() { import -window root "$OUT/shots/$1.png" 2>/dev/null; }
 note() { "$TOOL" read "${1:-n}" "${2:-$P}"; }
-start() { ./n 2>>"$OUT/program.log" & APP=$!; sleep 1.5; }
+start() { HOME=$HOME_DIR ./n 2>>"$OUT/program.log" & APP=$!; sleep 1.5; }
 stop() { kill "$APP" 2>/dev/null; wait "$APP" 2>/dev/null; }
 state() { kill -0 "$APP" 2>/dev/null && echo running || echo closed; }
 unlock() { local form; form=$(win); typ "${1:-$P}"; key Return; wait_for "$form" 1; }
@@ -119,7 +121,7 @@ check "Old password no longer opens it" "WRONG PASSWORD" "$(note)"
 check_note "New password opens it" "[new text more] theme=1 font=14" n "$Q"
 
 # ── The same file twice ──────────────────────────────────────────────────
-./n 2>/dev/null & SECOND=$!; sleep 1.5; screen second-copy  # shows "already open in another window"
+HOME=$HOME_DIR ./n 2>/dev/null & SECOND=$!; sleep 1.5; screen second-copy  # shows "already open in another window"
 key Return; sleep .5
 check "A second copy of the same file only shows a message" closed "$(kill -0 $SECOND 2>/dev/null && echo running || echo closed)"
 check "The first copy stays open" running "$(state)"; stop
@@ -162,6 +164,10 @@ stop
 "$TOOL" make "$PROGRAM" n 1 0 820 560; start; unlock; key ctrl+Home
 import -window "$(win)" "$OUT/screenshot.png"; stop
 "$TOOL" make "$PROGRAM" n 2 0 820 560; start; unlock; key ctrl+Home; shot dark; stop
+
+# ── No traces ────────────────────────────────────────────────────────────
+# Font caches are written by the system's font library for every program.
+check "Nothing written to the home folder" "" "$(cd "$HOME_DIR" && find . -mindepth 1 -not -path './.cache' -not -path './.cache/fontconfig*' | sort | xargs)"
 
 # ── Result ───────────────────────────────────────────────────────────────
 if [ -s "$OUT/program.log" ]; then echo "Program messages:"; sort "$OUT/program.log" | uniq -c | head -20; fi

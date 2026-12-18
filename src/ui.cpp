@@ -7,6 +7,7 @@
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Menu_Button.H>
+#include <FL/Fl_Preferences.H>
 #include <FL/Fl_RGB_Image.H>
 #include <FL/Fl_Secret_Input.H>
 #include <FL/fl_draw.H>
@@ -340,6 +341,9 @@ const char *command_key() {
 // ── Setup ────────────────────────────────────────────────────────────────
 
 void init() {
+    // FLTK would otherwise create a preferences file for its own options
+    // (fltk.org/fltk.prefs in the user's settings folder). NotePass leaves no traces.
+    Fl_Preferences::file_access(Fl_Preferences::NONE);
     Fl::lock();  // enables post() from other threads
     Fl::set_boxtype(FL_UP_BOX, draw_button_box, 2, 2, 4, 4);
     Fl::set_boxtype(FL_DOWN_BOX, FL_UP_BOX);
