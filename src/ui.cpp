@@ -13,6 +13,7 @@
 #include <FL/platform.H>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -352,7 +353,13 @@ const char *command_key() {
 
 // ── Setup ────────────────────────────────────────────────────────────────
 
-void init() {
+// "Bank — NotePass"; just "NotePass" for a file that is still called notepass…
+static std::string g_title = "NotePass";
+
+void init(const std::string &name) {
+    std::string lower = name;
+    for (char &c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (!name.empty() && lower.rfind("notepass", 0) != 0) g_title = name + " — NotePass";
     // FLTK would otherwise create a preferences file for its own options
     // (fltk.org/fltk.prefs in the user's settings folder). NotePass leaves no traces.
     Fl_Preferences::file_access(Fl_Preferences::NONE);
@@ -362,7 +369,7 @@ void init() {
     Fl::set_boxtype(FL_DOWN_BOX, FL_UP_BOX);
     Fl::set_boxtype(kFieldBox, draw_field_box, 8, 0, 16, 2);
     Fl::scrollbar_size(12);
-    Fl::keyboard_screen_scaling(0);  // Ctrl +/- changes the text size instead
+    Fl::keyboard_screen_scaling(0);  // Ctrl +/- does not zoom the windows
     Fl_Window::default_xclass("NotePass");
 #if defined(_WIN32)
     const HICON icon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
@@ -423,6 +430,7 @@ CloseChoice ask_save_changes() {
 
 PasswordForm::PasswordForm(Content content)
     : Fl_Double_Window(380, 100, "NotePass"), content_(std::move(content)) {
+    copy_label(g_title.c_str());
     Column column{24, 332, 22};
     column.text(content_.title, 20, true, FL_ALIGN_CENTER);
     column.y += 10;
@@ -717,7 +725,7 @@ void EditorWindow::refresh() {
     static_cast<Button *>(save_)->set_primary(modified_);
     buffer_.can_undo() ? undo_->activate() : undo_->deactivate();
     buffer_.can_redo() ? redo_->activate() : redo_->deactivate();
-    copy_label(modified_ ? "• NotePass" : "NotePass");
+    copy_label(((modified_ ? "• " : "") + g_title).c_str());
     status_->parent()->redraw();
 }
 

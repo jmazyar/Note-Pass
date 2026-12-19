@@ -2,6 +2,7 @@
 // encrypted, inside its own executable file.
 #include "app.h"
 #include "image.h"
+#include "pathutil.h"
 #include "platform.h"
 #include "program_size.h"
 #include "ui.h"
@@ -51,7 +52,11 @@ void run(bool just_updated) {
 #if defined(_WIN32)
     exe = restore_moved_aside(exe);
 #endif
-    ui::init();
+    fs::path named = exe;  // on macOS: NotePass.app/Contents/MacOS/notepass
+#if defined(__APPLE__)
+    if (named.parent_path().parent_path().filename() == "Contents") named = named.parent_path().parent_path().parent_path();
+#endif
+    ui::init(path_utf8(named.stem()));
     fs::path moved_aside;
     bool restart = false;
     {
