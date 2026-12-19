@@ -24,7 +24,6 @@ NotePass is a password-protected notepad in a single file, created by Javad Mazy
 - [Updates](#updates)
 - [Frequently asked questions](#frequently-asked-questions)
 - [Building from source](#building-from-source)
-- [Making a release](#making-a-release)
 - [Project layout](#project-layout)
 - [Credits](#credits)
 
@@ -106,7 +105,7 @@ The encrypted data is appended to the end of the program file:
 └──────────────────────┴────────────────────────────┴───────────────────────────┘
 ```
 
-Windows, macOS, and Linux ignore data after the end of a program, so the file still runs normally. On macOS the code signature covers only the program part, so it stays valid. The release workflow checks on every platform that a program carrying stored data still starts. A running program cannot simply overwrite itself, so saving works like this:
+Windows, macOS, and Linux ignore data after the end of a program, so the file still runs normally. On macOS the code signature covers only the program part, so it stays valid. Every release is tested on each platform with stored data in the program. A running program cannot simply overwrite itself, so saving works like this:
 
 1. Encrypt the note, then decrypt it again in memory to make sure the result is readable.
 2. Write `program + payload` to a hidden temporary file next to NotePass, flush it to disk, and read it back to compare.
@@ -165,18 +164,6 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 
 The first build downloads FLTK and compiles it into the program, which takes a minute or two.
-
-The Windows and macOS downloads are built by the Build/Release workflow on GitHub. It also assembles `NotePass.app`, one universal program for Apple Silicon and Intel.
-
-## Making a release
-
-1. Open **Actions → Build/Release → Run workflow**.
-2. Enter a tag such as `v1.0.0`, or leave it empty to publish the next patch version (for example `v0.0.4` after `v0.0.3`; `v0.0.1` for the first release). Keep **Publish release** and choose the platforms.
-3. The workflow builds every platform, runs the tests, checks each finished program with stored and damaged data, writes `SHA256SUMS.txt`, creates the tag, and publishes the release with a downloads table and checksums.
-
-Tick **checks** to also use the Linux program on a virtual screen (typing, saving, undo, settings, password change, damaged files) and to take screenshots. The README screenshot is `screenshot.png` in the `screenshots-linux-x64` artifact.
-
-A tag containing `-` (for example `v1.1.0-beta.1`) becomes a pre-release, and installed copies do not update to it. **Build only** produces the files as workflow artifacts without publishing. **Build only** with an empty tag gives a development build.
 
 ## Project layout
 

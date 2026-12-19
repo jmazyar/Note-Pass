@@ -38,8 +38,8 @@ on:
       macos-universal:
         type: boolean
         default: true
-      checks:
-        description: "Interface checks and screenshots (Linux x64; window pictures on Windows x64 and macOS)"
+      ui-tests:
+        description: "Run UI tests and generate screenshots"
         type: boolean
         default: false
 
@@ -139,7 +139,7 @@ jobs:
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         env:
-          CHECK_TOOLS: ${{ inputs.checks && matrix.name == 'linux-x64' && 'xvfb openbox xdotool wmctrl imagemagick x11-utils fonts-dejavu-core' || '' }}
+          CHECK_TOOLS: ${{ inputs.ui-tests && matrix.name == 'linux-x64' && 'xvfb openbox xdotool wmctrl imagemagick x11-utils fonts-dejavu-core' || '' }}
         run: |
           sudo apt-get update
           sudo apt-get install -y libx11-dev libxext-dev libxfixes-dev libxcursor-dev \
@@ -169,7 +169,7 @@ jobs:
             exit 1
           fi
 
-      - name: Test
+      - name: Unit tests
         if: matrix.test
         run: ctest --test-dir build -C Release --output-on-failure
 
@@ -236,9 +236,9 @@ jobs:
         shell: bash
         run: python3 .github/scripts/stored-data-check.py "$program" "$RUNNER_TEMP/stored-data-check"
 
-      # ── Optional: the "checks" tick box ─────────────────────────────────
-      - name: Interface checks and screenshots (Linux)
-        if: inputs.checks && matrix.name == 'linux-x64'
+      # ── Optional: the "ui-tests" tick box ───────────────────────────────
+      - name: UI tests and screenshots (Linux)
+        if: inputs.ui-tests && matrix.name == 'linux-x64'
         run: |
           M=assets/third_party/monocypher
           gcc -O2 -c $M/monocypher.c -o "$RUNNER_TEMP/monocypher.o"
@@ -250,7 +250,7 @@ jobs:
       # Starts the program, closes it normally and lists what changed outside
       # its own folder. Expected: nothing written by NotePass itself.
       - name: First window and traces (Windows)
-        if: inputs.checks && matrix.name == 'windows-x64'
+        if: inputs.ui-tests && matrix.name == 'windows-x64'
         continue-on-error: true
         shell: pwsh
         run: |
@@ -281,7 +281,7 @@ jobs:
           $report | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
 
       - name: First window and traces (macOS)
-        if: inputs.checks && runner.os == 'macOS'
+        if: inputs.ui-tests && runner.os == 'macOS'
         continue-on-error: true
         run: |
           mkdir -p screenshots "$RUNNER_TEMP/np"
@@ -300,7 +300,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.checks
+        if: always() && inputs.ui-tests
         with:
           name: screenshots-${{ matrix.name }}
           path: screenshots/

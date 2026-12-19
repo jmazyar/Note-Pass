@@ -168,7 +168,7 @@ check "Nothing written to the home folder" "" "$(cd "$HOME_DIR" && find . -minde
 # ── Result ───────────────────────────────────────────────────────────────
 if [ -s "$OUT/program.log" ]; then echo "Program messages:"; sort "$OUT/program.log" | uniq -c | head -20; fi
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    { echo "### Interface checks (Linux)"; echo; echo "| Result | Check | |"; echo "|---|---|---|"; printf '%s' "$SUMMARY"; } >> "$GITHUB_STEP_SUMMARY"
+    { echo "### UI tests (Linux)"; echo; echo "| Result | Check | |"; echo "|---|---|---|"; printf '%s' "$SUMMARY"; } >> "$GITHUB_STEP_SUMMARY"
 fi
 echo "$FAILED failed"
 exit $(( FAILED > 0 ))
