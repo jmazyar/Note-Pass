@@ -19,7 +19,7 @@
 namespace np::ui {
 
 constexpr int kColorStyles = 7;
-constexpr int kMinFontSize = 8, kMaxFontSize = 48, kDefaultFontSize = 14;
+constexpr int kMinFontSize = 8, kMaxFontSize = 48;
 
 // Call once before creating windows.
 void init();
@@ -72,7 +72,6 @@ public:
     ~EditorWindow() override;
 
     std::function<void()> on_save, on_password, on_settings, on_close, on_pin;
-    std::function<void(int)> on_font_size;  // changed with the keyboard
 
     std::string text() const;
     bool modified() const { return modified_; }
@@ -89,7 +88,6 @@ public:
 private:
     void refresh();
     static void refresh_later(void *self);
-    void zoom(int size);
     void keep_on_top(bool on);
     void fit_toolbar(int width);
     void text_changed(int pos, int inserted, int deleted, const char *deleted_text);
@@ -99,7 +97,6 @@ private:
     Fl_Flex *layout_ = nullptr, *toolbar_ = nullptr;
     Fl_Button *save_ = nullptr, *undo_ = nullptr, *redo_ = nullptr, *pin_ = nullptr;
     Fl_Box *status_ = nullptr, *count_ = nullptr;
-    Settings settings_;
     std::string status_text_, busy_text_;
     bool status_error_ = false, modified_ = false, on_top_ = false;
     long characters_ = 0;

@@ -74,8 +74,6 @@ On macOS your note is stored inside the app, so copy the whole `NotePass.app` to
 | Ctrl+Y or Ctrl+Shift+Z | Redo |
 | Ctrl+A | Select all |
 | Ctrl+X / Ctrl+C / Ctrl+V | Cut / copy / paste |
-| Ctrl++ / Ctrl+- | Larger / smaller text |
-| Ctrl+0 | Reset text size |
 | Esc | Close a dialog |
 
 On macOS, use Cmd instead of Ctrl. The shortcuts are also listed in *Settings*.

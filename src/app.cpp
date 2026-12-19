@@ -229,10 +229,6 @@ void App::open_editor(Document &doc) {
         settings_.on_top = !settings_.on_top;
         change_settings();
     };
-    editor_->on_font_size = [this](int size) {
-        settings_.font_size = size;
-        change_settings();
-    };
     editor_->set_status(just_updated_ ? std::string("NotePass was updated to version ") + update::current_version() + "."
                                       : "Unlocked");
     just_updated_ = false;

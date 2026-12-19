@@ -97,10 +97,6 @@ check_note "Redo button after Ctrl+Z" "[line one two three!] theme=0 font=14"
 
 key ctrl+a; typ 'new text'; key ctrl+s
 check_note "Select all, then type" "[new text] theme=0 font=14"
-key ctrl+equal ctrl+equal ctrl+s
-check_note "Ctrl++ makes the text larger" "[new text] theme=0 font=16"
-key ctrl+0 ctrl+s
-check_note "Ctrl+0 resets the text size" "[new text] theme=0 font=14"
 
 # ── Settings ─────────────────────────────────────────────────────────────
 EDITOR=$(win); click $(( $(width) - 50 )) 22

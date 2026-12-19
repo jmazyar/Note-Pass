@@ -6,7 +6,6 @@
 #include <FL/Fl.H>
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Choice.H>
-#include <FL/Fl_Menu_Button.H>
 #include <FL/Fl_Preferences.H>
 #include <FL/Fl_RGB_Image.H>
 #include <FL/Fl_Secret_Input.H>
@@ -590,8 +589,7 @@ Fl_Box *add_text(int size, Fl_Align align) {
 }  // namespace
 
 EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
-    : Fl_Double_Window(std::max(settings.window_width, kMinWidth), std::max(settings.window_height, kMinHeight), "NotePass"),
-      settings_(settings) {
+    : Fl_Double_Window(std::max(settings.window_width, kMinWidth), std::max(settings.window_height, kMinHeight), "NotePass") {
     layout_ = new Fl_Flex(0, 0, w(), h(), Fl_Flex::VERTICAL);
 
     toolbar_ = make_row(layout_, 43);
@@ -724,7 +722,6 @@ void EditorWindow::refresh() {
 }
 
 void EditorWindow::apply(const Settings &settings) {
-    settings_ = settings;
     editor_->textfont(FL_FREE_FONT + std::clamp(settings.font, 0, kFontCount - 1));
     editor_->textsize(settings.font_size);
     editor_->wrap_mode(settings.word_wrap ? Fl_Text_Display::WRAP_AT_BOUNDS : Fl_Text_Display::WRAP_NONE, 0);
@@ -773,16 +770,9 @@ void EditorWindow::fit_toolbar(int width) {
     toolbar_->layout();
 }
 
-void EditorWindow::zoom(int size) { on_font_size(std::clamp(size, kMinFontSize, kMaxFontSize)); }
-
 int EditorWindow::handle(int event) {
-    if (event == FL_SHORTCUT && busy_text_.empty() && Fl::event_command()) {
-        const int key = Fl::event_key();
-        if (key == 's') return on_save(), 1;
-        if (key == '=' || key == '+' || key == FL_KP + '+') return zoom(settings_.font_size + 1), 1;
-        if (key == '-' || key == FL_KP + '-') return zoom(settings_.font_size - 1), 1;
-        if (key == '0' || key == FL_KP + '0') return zoom(kDefaultFontSize), 1;
-    }
+    if (event == FL_SHORTCUT && busy_text_.empty() && Fl::event_command() && Fl::event_key() == 's')
+        return on_save(), 1;
     return Fl_Double_Window::handle(event);
 }
 
@@ -824,8 +814,6 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
         {"Undo / redo", key + "Z / " + key + "Y"},
         {"Select all", key + "A"},
         {"Cut / copy / paste", key + "X / " + key + "C / " + key + "V"},
-        {"Larger / smaller text", key + "+ / " + key + "−"},
-        {"Reset text size", key + "0"},
         {"Close a dialog", "Esc"},
     };
     for (const auto &[action, keys] : shortcuts) {
