@@ -353,13 +353,13 @@ const char *command_key() {
 
 // ── Setup ────────────────────────────────────────────────────────────────
 
-// "Bank — NotePass"; just "NotePass" for a file that is still called notepass…
+// "Bank - NotePass"; just "NotePass" for a file that is still called notepass…
 static std::string g_title = "NotePass";
 
 void init(const std::string &name) {
     std::string lower = name;
     for (char &c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    if (!name.empty() && lower.rfind("notepass", 0) != 0) g_title = name + " — NotePass";
+    if (!name.empty() && lower.rfind("notepass", 0) != 0) g_title = name + " - NotePass";
     // FLTK would otherwise create a preferences file for its own options
     // (fltk.org/fltk.prefs in the user's settings folder). NotePass leaves no traces.
     Fl_Preferences::file_access(Fl_Preferences::NONE);
@@ -432,7 +432,7 @@ PasswordForm::PasswordForm(Content content)
     : Fl_Double_Window(380, 100, "NotePass"), content_(std::move(content)) {
     copy_label(g_title.c_str());
     Column column{24, 332, 22};
-    column.text(content_.title, 20, true, FL_ALIGN_CENTER);
+    column.text(content_.title, 17, true, FL_ALIGN_CENTER);
     column.y += 10;
     for (const auto &text : content_.texts) {
         column.text(text, kTextSize, false, FL_ALIGN_CENTER);
