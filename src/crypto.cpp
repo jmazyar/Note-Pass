@@ -69,6 +69,15 @@ void random_bytes(std::uint8_t *out, std::size_t n) {
 #endif
 }
 
+std::string to_hex(const std::uint8_t *p, std::size_t n) {
+    std::string s(2 * n, '0');
+    for (std::size_t i = 0; i < n; ++i) {
+        s[2 * i] = "0123456789abcdef"[p[i] >> 4];
+        s[2 * i + 1] = "0123456789abcdef"[p[i] & 15];
+    }
+    return s;
+}
+
 KdfParams default_kdf_params() {
     KdfParams p;
     p.memory_kib = 256 * 1024;

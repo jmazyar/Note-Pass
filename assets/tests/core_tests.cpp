@@ -226,10 +226,12 @@ static void test_replace_file() {
     CHECK(count == 1);
     // Leftover cleanup removes only our own leftovers.
     std::vector<std::uint8_t> small(10, 0);
-    replace_file_atomically(dir / ".NotePass test.bin.abc.tmp", small);
+    replace_file_atomically(dir / ".NotePass test.bin.0123456789ab.tmp", small);
+    replace_file_atomically(dir / ".NotePass test.bin.my backup.tmp", small);  // the user's own
     replace_file_atomically(dir / "other.tmp", small);
     remove_leftovers(target);
-    CHECK(!fs::exists(dir / ".NotePass test.bin.abc.tmp"));
+    CHECK(!fs::exists(dir / ".NotePass test.bin.0123456789ab.tmp"));
+    CHECK(fs::exists(dir / ".NotePass test.bin.my backup.tmp"));
     CHECK(fs::exists(dir / "other.tmp"));
     CHECK(fs::exists(target));
     fs::remove_all(dir);
@@ -417,7 +419,7 @@ static void test_failed_saves() {
     test_fault = nullptr;
 
     // Notes in leftovers can be found again.
-    fs::rename(aside, dir / ".NotePass.exe.2.old");
+    fs::rename(aside, dir / ".NotePass.exe.0123456789ab.old");
     auto left = find_leftovers(exe);
     CHECK(left.size() == 1 && has_complete_payload(left[0]));
     CHECK(has_complete_payload(exe));

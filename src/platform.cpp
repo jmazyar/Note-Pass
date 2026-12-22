@@ -37,16 +37,6 @@ namespace fs = std::filesystem;
 namespace np {
 namespace {
 
-[[maybe_unused]] std::string hex_bytes(const std::uint8_t *p, std::size_t n) {
-    static const char *digits = "0123456789abcdef";
-    std::string s;
-    for (std::size_t i = 0; i < n; ++i) {
-        s += digits[p[i] >> 4];
-        s += digits[p[i] & 15];
-    }
-    return s;
-}
-
 #if !defined(__APPLE__)
 // Stable identifier for "this NotePass file", used for the instance lock.
 std::string path_key(const fs::path &exe) {
@@ -62,7 +52,7 @@ std::string path_key(const fs::path &exe) {
     }
     std::uint8_t b[8];
     for (int i = 0; i < 8; ++i) b[i] = static_cast<std::uint8_t>(h >> (8 * i));
-    return hex_bytes(b, 8);
+    return to_hex(b, 8);
 }
 #endif
 
@@ -214,7 +204,7 @@ fs::path make_private_temp_dir() {
     if (n == 0 || n > MAX_PATH) throw std::runtime_error("Cannot find the temporary folder.");
     std::uint8_t r[8];
     random_bytes(r, sizeof r);
-    fs::path dir = fs::path(buf) / ("NotePass-" + hex_bytes(r, sizeof r));
+    fs::path dir = fs::path(buf) / ("NotePass-" + to_hex(r, sizeof r));
     fs::create_directories(dir);
     return dir;
 }

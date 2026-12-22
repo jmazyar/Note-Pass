@@ -40,16 +40,13 @@ std::string trailer_magic() {
 }
 
 std::string random_hex(std::size_t bytes) {
-    std::vector<std::uint8_t> b(bytes);
-    random_bytes(b.data(), b.size());
-    static const char *digits = "0123456789abcdef";
-    std::string s;
-    for (auto c : b) {
-        s += digits[c >> 4];
-        s += digits[c & 15];
-    }
-    return s;
+    std::uint8_t b[16];
+    random_bytes(b, bytes);
+    return to_hex(b, bytes);
 }
+
+// Leftover names: ".<program file name>.<12 hex digits>.tmp" or ".old".
+constexpr std::size_t kLeftoverRandom = 6;
 
 std::string leftover_prefix(const fs::path &exe) {
     return "." + path_utf8(exe.filename()) + ".";
@@ -257,10 +254,11 @@ std::vector<fs::path> find_leftovers(const fs::path &exe) {
     std::error_code ec;
     for (fs::directory_iterator it(exe.parent_path(), ec), end; !ec && it != end; it.increment(ec)) {
         const std::string name = path_utf8(it->path().filename());
-        auto ends_with = [&](const char *suffix) {
-            return name.size() >= prefix.size() + 4 && name.compare(name.size() - 4, 4, suffix) == 0;
-        };
-        bool ours = name.compare(0, prefix.size(), prefix) == 0 && (ends_with(".tmp") || ends_with(".old"));
+        // Exactly the names NotePass makes, so that a user's own file is never taken.
+        const auto hex = [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); };
+        bool ours = name.size() == prefix.size() + 2 * kLeftoverRandom + 4 && name.compare(0, prefix.size(), prefix) == 0 &&
+                    std::all_of(name.end() - 4 - 2 * kLeftoverRandom, name.end() - 4, hex) &&
+                    (name.compare(name.size() - 4, 4, ".tmp") == 0 || name.compare(name.size() - 4, 4, ".old") == 0);
 #if defined(_WIN32)
         // Only a hidden one: a visible file of that name may be the user's own.
         if (it->path() == moved_aside_path(exe)) {
@@ -295,24 +293,24 @@ bool has_complete_payload(const fs::path &exe) {
 namespace {
 
 bool rename_file(const char *step, const fs::path &from, const fs::path &to, std::string &error) {
+    if (fault(step)) {
+        error = "simulated failure";
+        return false;
+    }
+#if defined(_WIN32)
     // A virus scanner or the search index can hold a new file for a moment.
     for (int attempt = 0;; ++attempt) {
-        if (fault(step)) {
-            error = "simulated failure";
-            return false;
-        }
-#if defined(_WIN32)
         if (MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
             return true;
         error = last_error();
         if (attempt == 20) return false;
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
-#else
-        if (::rename(from.c_str(), to.c_str()) == 0) return true;
-        error = last_error();
-        return false;
-#endif
     }
+#else
+    if (::rename(from.c_str(), to.c_str()) == 0) return true;
+    error = last_error();
+    return false;
+#endif
 }
 
 void discard(const fs::path &tmp) {
@@ -353,7 +351,7 @@ ReplaceOutcome replace_file_atomically(const fs::path &target, const std::vector
                                        const std::function<void(const fs::path &)> &before_swap) {
     ReplaceOutcome result;
     const fs::path dir = target.parent_path();
-    const fs::path tmp = dir / utf8_path(leftover_prefix(target) + random_hex(6) + ".tmp");
+    const fs::path tmp = dir / utf8_path(leftover_prefix(target) + random_hex(kLeftoverRandom) + ".tmp");
     std::string error;
 
 #if defined(_WIN32)
@@ -392,7 +390,7 @@ ReplaceOutcome replace_file_atomically(const fs::path &target, const std::vector
     fs::path aside = moved_aside_path(target);
     // Never overwrite an earlier one: it may hold the only good copy of a note.
     if (GetFileAttributesW(aside.c_str()) != INVALID_FILE_ATTRIBUTES)
-        aside = dir / utf8_path(leftover_prefix(target) + random_hex(6) + ".old");
+        aside = dir / utf8_path(leftover_prefix(target) + random_hex(kLeftoverRandom) + ".old");
     result = swap_with_aside(tmp, target, aside);
     if (result.ok) SetFileAttributesW(aside.c_str(), FILE_ATTRIBUTE_HIDDEN);
     return result;

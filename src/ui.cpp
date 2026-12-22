@@ -13,7 +13,6 @@
 #include <FL/platform.H>
 
 #include <algorithm>
-#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -211,7 +210,8 @@ public:
     Choice(const std::vector<const char *> &names, int &value, std::function<void()> &changed)
         : Fl_Choice(0, 0, 0, 0), value_(value), changed_(changed) {
         for (const char *name : names) add(name);
-        this->value(value);
+        // A note from another system may name a font this one does not have.
+        this->value(std::clamp(value, 0, size() - 2));
         color(kButton);
         textsize(kTextSize);
         selection_color(kAccent);
@@ -341,25 +341,24 @@ int ask(const std::string &title, const std::string &text, const std::vector<std
     return answer;
 }
 
-const char *command_key() {
-#if defined(__APPLE__)
-    return "Cmd";
-#else
-    return "Ctrl";
-#endif
-}
-
 }  // namespace
 
 // ── Setup ────────────────────────────────────────────────────────────────
 
-// "Bank - NotePass"; just "NotePass" for a file that is still called notepass…
-static std::string g_title = "NotePass";
+// "• Bank.exe": the program's file name, so that two notepads can be told apart.
+// The windows show it from kTitle on while there is nothing to save. Set once,
+// so the title changes only when it has to, not on every key.
+static char g_title[132];  // empty: takes no room in the program file
+constexpr int kTitle = 4;  // after "• "
 
-void init(const std::string &name) {
-    std::string lower = name;
-    for (char &c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    if (!name.empty() && lower.rfind("notepass", 0) != 0) g_title = name + " - NotePass";
+void init(const char *program_path) {
+    const char *name = program_path;
+    for (const char *p = program_path; *p; ++p)
+        if (*p == '/' || *p == '\\') name = p + 1;
+    std::size_t n = std::strlen(name);
+    if (n == 0 || n >= sizeof g_title - kTitle) name = "NotePass", n = 8;
+    std::memcpy(g_title, "\xE2\x80\xA2 ", kTitle);
+    std::memcpy(g_title + kTitle, name, n + 1);
     // FLTK would otherwise create a preferences file for its own options
     // (fltk.org/fltk.prefs in the user's settings folder). NotePass leaves no traces.
     Fl_Preferences::file_access(Fl_Preferences::NONE);
@@ -429,8 +428,7 @@ CloseChoice ask_save_changes() {
 // ── Password windows ─────────────────────────────────────────────────────
 
 PasswordForm::PasswordForm(Content content)
-    : Fl_Double_Window(380, 100, "NotePass"), content_(std::move(content)) {
-    copy_label(g_title.c_str());
+    : Fl_Double_Window(380, 100, g_title + kTitle), content_(std::move(content)) {
     Column column{24, 332, 22};
     column.text(content_.title, 17, true, FL_ALIGN_CENTER);
     column.y += 10;
@@ -637,9 +635,11 @@ EditorWindow::EditorWindow(const std::string &text, const Settings &settings)
     size_range(kMinWidth, kMinHeight);
 
     // FLTK keeps the text as a C string: a zero byte would end the note there.
-    std::string clean = text;
-    clean.erase(std::remove(clean.begin(), clean.end(), '\0'), clean.end());
-    for (std::size_t at = 0; (at = clean.find("\r\n", at)) != std::string::npos;) clean.erase(at, 1);
+    // Windows line ends become "\n". One pass, also for a very large note.
+    std::string clean;
+    clean.reserve(text.size());  // no reallocation, so no copies are left to wipe
+    for (std::size_t i = 0; i < text.size(); ++i)
+        if (text[i] != '\0' && !(text[i] == '\r' && text[i + 1] == '\n')) clean += text[i];
     buffer_.canUndo(0);  // Undo must not be able to remove the loaded note
     buffer_.text(clean.c_str());
     buffer_.canUndo(1);
@@ -725,7 +725,8 @@ void EditorWindow::refresh() {
     static_cast<Button *>(save_)->set_primary(modified_);
     buffer_.can_undo() ? undo_->activate() : undo_->deactivate();
     buffer_.can_redo() ? redo_->activate() : redo_->deactivate();
-    copy_label(((modified_ ? "• " : "") + g_title).c_str());
+    const char *title = g_title + (modified_ ? 0 : kTitle);
+    if (label() != title) label(title);  // not on every key: Windows redraws the title bar
     status_->parent()->redraw();
 }
 
@@ -816,14 +817,19 @@ SettingsWindow::SettingsWindow(Settings &settings, const std::string &version, b
     column.line();
     column.text("Keyboard shortcuts", kTextSize, true);
     column.y += 3;
-    const std::string key = std::string(command_key()) + "+";
-    const std::pair<const char *, std::string> shortcuts[] = {
-        {"Save", key + "S"},
-        {"Undo / redo", key + "Z / " + key + "Y"},
-        {"Select all", key + "A"},
-        {"Cut / copy / paste", key + "X / " + key + "C / " + key + "V"},
+#if defined(__APPLE__)
+#  define KEY "Cmd+"
+#else
+#  define KEY "Ctrl+"
+#endif
+    static const char *const shortcuts[][2] = {
+        {"Save", KEY "S"},
+        {"Undo / redo", KEY "Z / " KEY "Y"},
+        {"Select all", KEY "A"},
+        {"Cut / copy / paste", KEY "X / " KEY "C / " KEY "V"},
         {"Close a dialog", "Esc"},
     };
+#undef KEY
     for (const auto &[action, keys] : shortcuts) {
         const int top = column.y;
         column.text(action, kSmallText);

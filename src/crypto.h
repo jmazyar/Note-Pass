@@ -43,6 +43,9 @@ void secure_wipe(std::string &s);
 // Fill with bytes from the OS CSPRNG. Throws std::runtime_error on failure.
 void random_bytes(std::uint8_t *out, std::size_t n);
 
+// Lower-case hex text of the bytes, two digits each.
+std::string to_hex(const std::uint8_t *p, std::size_t n);
+
 struct KdfParams {
     std::uint32_t memory_kib = 0;  // Argon2 memory cost in KiB
     std::uint32_t passes = 0;      // Argon2 time cost

@@ -21,9 +21,9 @@ namespace np::ui {
 constexpr int kColorStyles = 7;
 constexpr int kMinFontSize = 8, kMaxFontSize = 48;
 
-// Call once before creating windows. `name` (the file name) goes into the
-// window titles, so that two notepads can be told apart.
-void init(const std::string &name);
+// Call once before creating windows. The program's file name becomes the
+// window title.
+void init(const char *program_path);
 // Light/dark theme and colour style. Open windows change at once.
 void apply_style(const Settings &settings);
 // Runs `fn` on the interface thread. May be called from any thread.

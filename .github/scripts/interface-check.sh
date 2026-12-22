@@ -29,8 +29,8 @@ width() { xdotool getwindowgeometry --shell "${1:-$(win)}" | sed -n 's/WIDTH=//p
 size() { xdotool getwindowgeometry --shell "$(win)" | awk -F= '/WIDTH|HEIGHT/{printf "%s%s", s, $2; s="x"}'; }
 shot() { import -window "${2:-$(win)}" "$OUT/shots/$1.png" 2>/dev/null; }
 screen() { import -window root "$OUT/shots/$1.png" 2>/dev/null; }
-note() { "$TOOL" read "${1:-n}" "${2:-$P}"; }
-start() { HOME=$HOME_DIR ./n 2>>"$OUT/program.log" & APP=$!; sleep 1.5; }
+note() { "$TOOL" read "${1:-NotePass}" "${2:-$P}"; }
+start() { HOME=$HOME_DIR ./NotePass 2>>"$OUT/program.log" & APP=$!; sleep 1.5; }
 stop() { kill "$APP" 2>/dev/null; wait "$APP" 2>/dev/null; }
 state() { kill -0 "$APP" 2>/dev/null && echo running || echo closed; }
 unlock() { local form; form=$(win); typ "${1:-$P}"; key Return; wait_for "$form" 1; }
@@ -50,12 +50,12 @@ check() {  # check <what> <expected> <actual>
 # check_note <what> <expected> [file] [password]: waits up to 10 s for the save.
 check_note() {
     local got
-    for _ in $(seq 40); do got=$(note "${3:-n}" "${4:-$P}"); [ "$got" = "$2" ] && break; sleep .25; done
+    for _ in $(seq 40); do got=$(note "${3:-NotePass}" "${4:-$P}"); [ "$got" = "$2" ] && break; sleep .25; done
     check "$1" "$2" "$got"
 }
 
 # ── First start ──────────────────────────────────────────────────────────
-cp "$PROGRAM" n
+cp "$PROGRAM" NotePass
 start; shot setup
 typ short; key Return; typ short; key Return; sleep .5; shot setup-short-password
 key ctrl+a; typ $P; key Return ctrl+a; typ $P; key Return; sleep 3
@@ -114,27 +114,27 @@ check "Closes without asking when saved" closed "$(state)"
 start; unlock; click $(( $(width) - 145 )) 22; FORM=$(win)
 typ $P; key Return; typ "$Q"; key Return; typ "$Q"; shot change-password "$FORM"; key Return; sleep 5
 check "Old password no longer opens it" "WRONG PASSWORD" "$(note)"
-check_note "New password opens it" "[new text more] theme=1 font=14" n "$Q"
+check_note "New password opens it" "[new text more] theme=1 font=14" NotePass "$Q"
 
 # ── The same file twice ──────────────────────────────────────────────────
-HOME=$HOME_DIR ./n 2>/dev/null & SECOND=$!; sleep 1.5; screen second-copy  # shows "already open in another window"
+HOME=$HOME_DIR ./NotePass 2>/dev/null & SECOND=$!; sleep 1.5; screen second-copy  # shows "already open in another window"
 key Return; sleep .5
 check "A second copy of the same file only shows a message" closed "$(kill -0 $SECOND 2>/dev/null && echo running || echo closed)"
 check "The first copy stays open" running "$(state)"; stop
 
 # ── Damaged files ────────────────────────────────────────────────────────
-cp n good
-head -c -3 good > n; start; unlock "$Q"; typ 'x'; key ctrl+s
-check_note "Opens with a damaged trailer" "[xnew text more] theme=1 font=14" n "$Q"; stop
-cp n .n.aaa.tmp; cp "$PROGRAM" n; start; shot recover; unlock "$Q"
-check_note "Note brought back from an interrupted save" "[xnew text more] theme=1 font=14" n "$Q"
+cp NotePass good
+head -c -3 good > NotePass; start; unlock "$Q"; typ 'x'; key ctrl+s
+check_note "Opens with a damaged trailer" "[xnew text more] theme=1 font=14" NotePass "$Q"; stop
+cp NotePass .NotePass.0123456789ab.tmp; cp "$PROGRAM" NotePass; start; shot recover; unlock "$Q"
+check_note "Note brought back from an interrupted save" "[xnew text more] theme=1 font=14" NotePass "$Q"
 check "Leftover file deleted" 0 "$(ls -A | grep -c '\.tmp$')"; stop
-head -c -2000 good > n; HASH=$(sha256sum < n); start; shot damaged; key Return; sleep .5
+head -c -2000 good > NotePass; HASH=$(sha256sum < NotePass); start; shot damaged; key Return; sleep .5
 check "A cut-off note is not opened" closed "$(state)"
-check "A cut-off note is left unchanged" "$HASH" "$(sha256sum < n)"
+check "A cut-off note is left unchanged" "$HASH" "$(sha256sum < NotePass)"
 
 # ── Small window ─────────────────────────────────────────────────────────
-"$TOOL" make "$PROGRAM" n 1 0 820 560; start; unlock; W=$(win)
+"$TOOL" make "$PROGRAM" NotePass 1 0 820 560; start; unlock; W=$(win)
 xdotool windowsize "$W" 100 100; sleep .6
 check "Smallest window" "460x240" "$(size)"; shot narrow
 xdotool windowsize "$W" 619 400; sleep .5; shot width-619
@@ -142,7 +142,7 @@ xdotool windowsize "$W" 620 400; sleep .5; shot width-620
 stop
 
 # ── Pasting after a tab draws the text in the right place ────────────────
-"$TOOL" make "$PROGRAM" n 1 0 820 560; start; unlock; W=$(win)
+"$TOOL" make "$PROGRAM" NotePass 1 0 820 560; start; unlock; W=$(win)
 redraw_check() {  # compares the text as drawn with a complete redraw
     import -window "$W" -crop 600x130+0+60 +repage drawn.png
     xdotool windowsize "$W" 817 557; sleep .4; import -window "$W" -crop 600x130+0+60 +repage redrawn.png
@@ -157,9 +157,9 @@ redraw_check "paste text that contains tabs"
 stop
 
 # ── README screenshot ────────────────────────────────────────────────────
-"$TOOL" make "$PROGRAM" n 1 0 820 560; start; unlock; key ctrl+Home
+"$TOOL" make "$PROGRAM" NotePass 1 0 820 560; start; unlock; key ctrl+Home
 import -window "$(win)" "$OUT/screenshot.png"; stop
-"$TOOL" make "$PROGRAM" n 2 0 820 560; start; unlock; key ctrl+Home; shot dark; stop
+"$TOOL" make "$PROGRAM" NotePass 2 0 820 560; start; unlock; key ctrl+Home; shot dark; stop
 
 # ── No traces ────────────────────────────────────────────────────────────
 # Font caches are written by the system's font library for every program.
